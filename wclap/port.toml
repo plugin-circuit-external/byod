@@ -7,7 +7,7 @@ homepage = "https://chowdsp.com"
 [upstream]
 repository = "https://github.com/Chowdhury-DSP/BYOD"
 commit = "3562e3cd4dc569d526aa4610da7a17f79ab5211f"
-changes = "Built for WebAssembly, with the editor as a separate web module. Without the preset server and OpenGL. Neural modules no longer drop out when they are resampled. All 14 recorded impulse responses are replaced by calculated ones with other names, as nobody says who recorded them."
+changes = "Built for WebAssembly, with the editor as a separate web module. Without the preset server and OpenGL. Neural modules no longer drop out when they are resampled. All 14 recorded impulse responses are replaced by calculated ones with other names, as nobody says who recorded them. King Of Tone is 15 to 27 dB louder in its preset and in old sessions, which loaded a wrong value before. Parts of chowdsp_utils (its filters) and chowdsp_wdf are changed so that a restart clears them. More fixes are in wclap/NOTES.md."
 
 # chowdsp_utils has a licence for each module, named in the module's header
 [[component]]

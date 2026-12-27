@@ -16,9 +16,6 @@ public:
     static void addParameters (Parameters& params);
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
-#if JUCE_WASM
-    void reset() override;
-#endif
     bool acceptsMidi() const override { return true; }
     void processAudioBlock (AudioBuffer<float>&) override {}
     void processBlock (AudioBuffer<float>& buffer, MidiBuffer& midiMessages) override;

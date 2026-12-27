@@ -48,8 +48,10 @@ other way. A session has the original's format, and models and impulse responses
 - A connection to a port that has one already, or to none, in a damaged session made the original process without end.
 - Laser Trem: with 95 to 100 % feedback and a slow shift (0.2 Hz at 48 kHz with 2x, more at higher rates) the loop gains more than it loses. In the original it runs away to
   about +20 dBFS and in the end can fall silent for good. Here what is fed back is limited: nothing changes up to +12 dBFS in the loop, and above that it stays below +18.
-- A restart left some of the old sound in many modules, Rotary most, up to -6 dBFS. All of them start empty now, for which the filters of `chowdsp_filters` and the circuits
-  of `chowdsp_wdf` are changed in copies (`CMakeLists.txt`). The host's reset did nothing. Now it is a restart: silence until the main thread has prepared all modules.
+- A restart (deactivate, activate) left some of the old sound in many modules, Rotary most, up to -6 dBFS. All of them start empty now, for which the filters of
+  `chowdsp_filters` and the circuits of `chowdsp_wdf` are changed in copies (`CMakeLists.txt`).
+- The host's reset does nothing, as in the original: old sound stays in the modules until a restart clears it. Many modules can only be cleared by preparing them. That allocates
+  memory, so it would have to wait for the main thread, and the first notes after each start of the playback would be lost.
 - Cry Baby ("Crying Child") wrote past the end of a buffer at 44.1 and 48 kHz without oversampling, which could crash the plugin.
 - Gate, Smooth Reverb, Spring Reverb, Laser Trem, Solo-Vibe, Octaver and Muff Drive allocated memory while playing.
 - A model or WAV file that can't be used is refused before anything is changed, and what was loaded before plays on.
