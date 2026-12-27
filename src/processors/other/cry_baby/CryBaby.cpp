@@ -114,7 +114,7 @@ void CryBaby::prepare (double sampleRate, int samplesPerBlock)
 
 void CryBaby::processBlockNDK (const chowdsp::BufferView<float>& block, int smootherDivide)
 {
-    depthSmooth.process (block.getNumSamples());
+    depthSmooth.process (block.getNumSamples() / smootherDivide); // the block can be the oversampled one, the buffer isn't
     const auto depthSmoothData = depthSmooth.getSmoothedBuffer();
     const auto levelInputData = levelOutBuffer.getReadPointer (0);
 

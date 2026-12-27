@@ -50,6 +50,7 @@ other way. A session has the original's format, and models and impulse responses
   about +20 dBFS and in the end can fall silent for good. Here what is fed back is limited: nothing changes up to +12 dBFS in the loop, and above that it stays below +18.
 - A restart left some of the old sound in many modules, Rotary most, up to -6 dBFS. All of them start empty now, for which the filters of `chowdsp_filters` and the circuits
   of `chowdsp_wdf` are changed in copies (`CMakeLists.txt`). The host's reset did nothing. Now it is a restart: silence until the main thread has prepared all modules.
+- Cry Baby ("Crying Child") wrote past the end of a buffer at 44.1 and 48 kHz without oversampling, which could crash the plugin.
 - Gate, Smooth Reverb, Spring Reverb, Laser Trem, Solo-Vibe, Octaver and Muff Drive allocated memory while playing.
 - A model or WAV file that can't be used is refused before anything is changed, and what was loaded before plays on.
 - Long names ran under the cog, and long values were cut.
