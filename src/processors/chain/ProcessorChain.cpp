@@ -87,7 +87,30 @@ void ProcessorChain::prepare (double sampleRate, int samplesPerBlock)
 
     SpinLock::ScopedLockType scopedProcessingLock (processingLock);
     initializeProcessors();
+#if JUCE_WASM
+    needsReinitialising = false;
+    isPrepared = true;
+#endif
 }
+
+#if JUCE_WASM
+void ProcessorChain::updateOnMainThread()
+{
+    processorNeedsMainThread = false;
+    for (auto* proc : procs)
+        proc->updateOnMainThread();
+
+    if (! isSilent())
+        return;
+
+    needsReinitialising = true; // what processAudio() finds while the lock is held
+    SpinLock::ScopedLockType scopedProcessingLock (processingLock);
+    ioProcessor.updateOversampling();
+    ioProcessor.reset();
+    initializeProcessors();
+    needsReinitialising = false;
+}
+#endif
 
 void ProcessorChain::reset() noexcept
 {
@@ -132,6 +155,29 @@ void ProcessorChain::runProcessor (BaseProcessor* proc, AudioBuffer<float>& buff
     }
 
     proc->processAudioBlock (buffer);
+
+#if JUCE_WASM
+    // A module that has a NaN in its filters keeps it for ever, and the next ones may make silence of it
+    for (int i = 0; i < numOutputs; ++i)
+    {
+        auto* outBuffer = proc->getOutputBuffer (i);
+        if (outBuffer == nullptr)
+            outBuffer = &buffer;
+
+        for (int ch = 0; ch < outBuffer->getNumChannels(); ++ch)
+        {
+            auto* x = outBuffer->getReadPointer (ch);
+            auto sum = 0.0f; // of zeros, unless there is a NaN or an infinity
+            for (int n = 0; n < outBuffer->getNumSamples(); ++n)
+                sum += x[n] * 0.0f;
+            if (sum != 0.0f)
+            {
+                outBuffer->clear();
+                reinitialise();
+            }
+        }
+    }
+#endif
 
     auto processBuffer = [&] (BaseProcessor* nextProc, int inputIndex, AudioBuffer<float>& nextBuffer)
     {
@@ -179,6 +225,13 @@ void ProcessorChain::runProcessor (BaseProcessor* proc, AudioBuffer<float>& buff
 void ProcessorChain::processAudio (AudioBuffer<float>& buffer, const MidiBuffer& hostMidiBuffer)
 {
     SpinLock::ScopedTryLockType tryProcessingLock (processingLock);
+#if JUCE_WASM
+    if (isSilent())
+    {
+        buffer.clear();
+        return;
+    }
+#endif
     if (! tryProcessingLock.isLocked())
         return;
 
@@ -203,6 +256,10 @@ void ProcessorChain::processAudio (AudioBuffer<float>& buffer, const MidiBuffer&
             inputBuffer.copyFrom (ch, 0, osBlock.getChannelPointer ((size_t) ch), osNumSamples);
     }
 
+#if JUCE_WASM
+    samplesSinceStart = jmin (samplesSinceStart + osNumSamples, 48000);
+#endif
+
     bool outProcessed = false;
     const auto& processMidiBuffer = ChainHelperFuncs::getMidiBufferToUse (hostMidiBuffer, internalMidiBuffer, ioProcessor.getOversamplingFactor());
 
@@ -223,6 +280,10 @@ void ProcessorChain::processAudio (AudioBuffer<float>& buffer, const MidiBuffer&
 
     for (auto* processor : procs)
     {
+#if JUCE_WASM
+        if (processor->needsMainThread())
+            processorNeedsMainThread = true;
+#endif
         processor->midiBuffer = nullptr;
         processor->clearNumInputsReady();
     }

@@ -162,7 +162,7 @@ void SmoothReverb::processAudio (AudioBuffer<float>& buffer)
     const auto numInChannels = buffer.getNumChannels();
     const auto numSamples = buffer.getNumSamples();
 
-    outBuffer.setSize (2, numSamples);
+    outBuffer.setSize (2, numSamples, false, false, true);
     for (int ch = 0; ch < 2; ++ch)
         outBuffer.copyFrom (ch, 0, buffer, ch % numInChannels, 0, numSamples);
 

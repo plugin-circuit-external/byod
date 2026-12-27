@@ -24,6 +24,9 @@ private:
     int addCustomPresetFolderOptions (PopupMenu* menu, int optionID);
 
     void loadFromFileBrowser();
+#if JUCE_WASM
+    void saveToFileBrowser();
+#endif
     void selectedPresetChanged() override;
     void savePreset (const PresetSaveInfo& saveInfo);
 

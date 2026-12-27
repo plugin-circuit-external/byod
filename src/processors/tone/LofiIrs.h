@@ -2,6 +2,10 @@
 
 #include "../BaseProcessor.h"
 
+#if JUCE_WASM
+#include "Convolver.h"
+#endif
+
 class LofiIrs : public BaseProcessor, private AudioProcessorValueTreeState::Listener
 {
 public:
@@ -16,14 +20,26 @@ public:
     void prepare (double sampleRate, int samplesPerBlock) override;
     void processAudio (AudioBuffer<float>& buffer) override;
 
+#if JUCE_WASM
+    bool needsMainThread() const noexcept override { return irParamChanged; }
+    void updateOnMainThread() override;
+#endif
+
 private:
+    void loadIR (int irIdx);
+
     chowdsp::FloatParameter* mixParam = nullptr;
     chowdsp::FloatParameter* gainParam = nullptr;
 
     using IRType = std::pair<void*, size_t>;
     std::unordered_map<String, IRType> irMap;
 
+#if JUCE_WASM
+    Convolver convolution;
+    std::atomic_bool irParamChanged { false };
+#else
     dsp::Convolution convolution;
+#endif
     dsp::Gain<float> gain;
 
     float makeupGainDB = 0.0f;

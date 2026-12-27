@@ -16,6 +16,11 @@ public:
 
     bool getStereoMode() const noexcept { return isStereoInput.load(); }
 
+#if JUCE_WASM
+    void writeDisplay (OutputStream& out) override { out.writeBool (isStereoInput); }
+    void readDisplay (InputStream& in) override { isStereoInput = in.readBool(); }
+#endif
+
     enum InputPort
     {
         AudioInput = 0,

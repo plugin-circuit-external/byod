@@ -27,6 +27,12 @@ void AmpIRs::loadIRFromStream (std::unique_ptr<InputStream>&& stream, const Stri
         return;
     }
 
+    if (formatReader->lengthInSamples <= 0 || formatReader->lengthInSamples > (1 << 22) || ! (formatReader->sampleRate > 0.0))
+    {
+        failToLoad ("The following IR file was not valid: " + file.getFullPathName() + " (invalid length)");
+        return;
+    }
+
     const auto fileLength = static_cast<size_t> (formatReader->lengthInSamples);
     AudioBuffer<float> resultBuffer { jlimit (1, 2, static_cast<int> (formatReader->numChannels)), static_cast<int> (fileLength) };
 
@@ -39,6 +45,9 @@ void AmpIRs::loadIRFromStream (std::unique_ptr<InputStream>&& stream, const Stri
         return;
     }
 
+#if JUCE_WASM
+    ++revision;
+#endif
     irState.paramIndex = customIRIndex;
     irState.data = std::make_unique<MemoryBlock> (std::move (irData));
     if (file != File {})
@@ -63,6 +72,9 @@ void AmpIRs::loadIRFromStream (std::unique_ptr<InputStream>&& stream, const Stri
 
 void AmpIRs::loadIRFromCurrentState()
 {
+    if (irState.data == nullptr)
+        return;
+
     loadIRFromStream (std::make_unique<MemoryInputStream> (*irState.data, true), irState.name, irState.file, nullptr);
 }
 
@@ -75,6 +87,10 @@ const String irFileTag { "ir_custom_file" };
 
 std::unique_ptr<XmlElement> AmpIRs::toXML()
 {
+#if JUCE_WASM
+    updateOnMainThread();
+#endif
+
     auto xml = BaseProcessor::toXML();
 
     if (irState.data != nullptr)
@@ -88,9 +104,31 @@ std::unique_ptr<XmlElement> AmpIRs::toXML()
     return std::move (xml);
 }
 
+#if JUCE_WASM
+void AmpIRs::loadExtraState (const XmlElement& xml)
+{
+    MemoryOutputStream data;
+    if (! xml.hasAttribute (AmpIRSaveLoadTags::irDataTag) || ! Base64::convertFromBase64 (data, xml.getStringAttribute (AmpIRSaveLoadTags::irDataTag)))
+        return;
+
+    updateOnMainThread();
+    const auto name = xml.getStringAttribute (AmpIRSaveLoadTags::irNameTag);
+    if (irState.data != nullptr && *irState.data == data.getMemoryBlock() && irState.name == name)
+        return;
+
+    irState.name = name;
+    irState.file = xml.getStringAttribute (AmpIRSaveLoadTags::irFileTag);
+    irState.data = std::make_unique<MemoryBlock> (data.getMemoryBlock());
+    loadIRFromCurrentState();
+}
+#endif
+
 void AmpIRs::fromXML (XmlElement* xml, const chowdsp::Version& version, bool loadPosition)
 {
     BaseProcessor::fromXML (xml, version, loadPosition);
+#if JUCE_WASM
+    updateOnMainThread();
+#endif
 
     using namespace chowdsp::version_literals;
     if (version >= "1.1.4"_v)

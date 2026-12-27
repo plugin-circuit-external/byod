@@ -101,7 +101,7 @@ void MidiModulator::processAudioBypassed (AudioBuffer<float>& buffer)
 std::unique_ptr<XmlElement> MidiModulator::toXML()
 {
     auto xml = BaseProcessor::toXML();
-    xml->setAttribute (MidiModulatorTags::midiMapTag, mappedModController);
+    xml->setAttribute (MidiModulatorTags::midiMapTag, (int) mappedModController);
     return xml;
 }
 
@@ -110,6 +110,30 @@ void MidiModulator::fromXML (XmlElement* xml, const chowdsp::Version& version, b
     BaseProcessor::fromXML (xml, version, loadPosition);
     mappedModController = xml->getIntAttribute (MidiModulatorTags::midiMapTag, 1);
 }
+
+#if JUCE_WASM
+void MidiModulator::saveHiddenState (XmlElement& xml) const
+{
+    xml.setAttribute ("learning", isLearning.load());
+}
+
+void MidiModulator::loadHiddenState (const XmlElement& xml)
+{
+    isLearning = xml.getBoolAttribute ("learning");
+}
+
+void MidiModulator::writeDisplay (OutputStream& out)
+{
+    out.writeInt (modControlValue);
+    out.writeInt (mappedModController);
+}
+
+void MidiModulator::readDisplay (InputStream& in)
+{
+    modControlValue = in.readInt();
+    mappedModController = in.readInt();
+}
+#endif
 
 //===================================================================
 bool MidiModulator::getCustomComponents (OwnedArray<Component>& customComps, chowdsp::HostContextProvider&)
@@ -138,7 +162,12 @@ bool MidiModulator::getCustomComponents (OwnedArray<Component>& customComps, cho
             learnButton.setColour (TextButton::textColourOnId, Colours::black);
             learnButton.setClickingTogglesState (true);
             learnButton.onClick = [this]
-            { proc.isLearning.store (learnButton.getToggleState()); };
+            {
+                proc.isLearning.store (learnButton.getToggleState());
+#if JUCE_WASM
+                ++proc.revision;
+#endif
+            };
             addAndMakeVisible (learnButton);
 
             startTimerHz (24);

@@ -64,6 +64,10 @@ private:
     bool portGlow = false;
 
     struct PathGeneratorTask : juce::TimeSliceClient
+#if JUCE_WASM // no threads
+        ,
+                               juce::Timer
+#endif
     {
     public:
         explicit PathGeneratorTask (CableView& cv);
@@ -72,12 +76,16 @@ private:
         int useTimeSlice() override;
 
     private:
+#if JUCE_WASM
+        void timerCallback() override { useTimeSlice(); }
+#else
         struct TimeSliceThread : juce::TimeSliceThread
         {
             TimeSliceThread() : juce::TimeSliceThread ("Cable Drawing Background Thread") {}
         };
 
         juce::SharedResourcePointer<TimeSliceThread> sharedTimeSliceThread;
+#endif
 
         CableView& cableView;
     } pathTask;

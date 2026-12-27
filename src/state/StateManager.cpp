@@ -54,9 +54,11 @@ void StateManager::loadState (XmlElement* xmlState, ParamForwardManager& paramFo
 
     const auto [presetWasDirty, pluginVersion] = [&]
     {
+#if ! JUCE_WASM // the state only comes on the main thread, which has no other to wait for
         std::optional<MessageManagerLock> mml {};
         if (pluginWrapperType != AudioProcessor::WrapperType::wrapperType_AAX)
             mml.emplace();
+#endif
         presetManager.loadXmlState (xmlState->getChildByName (chowdsp::PresetManager::presetStateTag));
         const auto wasDirty = presetManager.getIsDirty();
 
@@ -78,9 +80,11 @@ void StateManager::loadState (XmlElement* xmlState, ParamForwardManager& paramFo
     if (waiter != nullptr)
         waiter->wait (5000);
 
+#if ! JUCE_WASM
     std::optional<MessageManagerLock> mml {};
     if (pluginWrapperType != AudioProcessor::WrapperType::wrapperType_AAX)
         mml.emplace();
+#endif
     presetManager.setIsDirty (presetWasDirty);
 
     if (auto* um = vts.undoManager)

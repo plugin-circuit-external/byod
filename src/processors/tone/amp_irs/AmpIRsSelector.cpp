@@ -178,7 +178,7 @@ struct AmpIRsSelector : ComboBox, chowdsp::TrackedByBroadcasters
         { loadIRFromFile(); };
         menu->addItem (std::move (fromFileItem));
 
-#if ! JUCE_IOS
+#if ! JUCE_IOS && ! JUCE_WASM // a page can't keep one
         PopupMenu::Item selectUserFolderItem;
         selectUserFolderItem.text = "Select User IRs Directory";
         selectUserFolderItem.itemID = ++menuIdx;

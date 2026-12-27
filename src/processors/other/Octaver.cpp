@@ -37,7 +37,7 @@ ParamLayout Octaver::createParameterLayout()
 void Octaver::prepare (double sampleRate, int samplesPerBlock)
 {
     dryBuffer.setSize (2, samplesPerBlock);
-    envelopeBuffer.setSize (1, samplesPerBlock);
+    envelopeBuffer.setSize (2, samplesPerBlock);
 
     const auto spec = dsp::ProcessSpec { sampleRate, (uint32_t) samplesPerBlock, 2 };
 

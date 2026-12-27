@@ -56,6 +56,57 @@ void LevelDetective::prepare (double sampleRate, int samplesPerBlock)
     levelVisualizer.setSamplesPerBlock (samplesPerBlock);
 }
 
+#if BYOD_PAGE
+void LevelDetective::prepareDisplay (double sampleRate, int samplesPerBlock)
+{
+    levelVisualizer.setBufferSize (int (levelVisualizer.secondsToVisualize * sampleRate / (double) samplesPerBlock));
+    levelVisualizer.setSamplesPerBlock (samplesPerBlock);
+}
+#endif
+
+#if JUCE_WASM
+void LevelDetective::addShownBlock (const float* audio, const float* levels, int numSamples) noexcept
+{
+    const auto index = numShownBlocks.load (std::memory_order_relaxed);
+    shownBlocks[index % shownBlocks.size()] = { numSamples, FloatVectorOperations::findMinAndMax (audio, numSamples), FloatVectorOperations::findMinAndMax (levels, numSamples) };
+    numShownBlocks.store (index + 1, std::memory_order_release);
+}
+
+void LevelDetective::writeDisplay (OutputStream& out)
+{
+    const auto end = numShownBlocks.load (std::memory_order_acquire);
+    const auto count = jmin (end - numSentBlocks, (uint32_t) shownBlocks.size() / 2);
+    out.writeInt ((int) count);
+    for (auto i = end - count; i != end; ++i)
+    {
+        const auto& block = shownBlocks[i % shownBlocks.size()];
+        out.writeInt (block.numSamples);
+        for (const auto& range : { block.audio, block.level })
+        {
+            out.writeFloat (range.getStart());
+            out.writeFloat (range.getEnd());
+        }
+    }
+    numSentBlocks = end;
+}
+
+void LevelDetective::readDisplay (InputStream& in)
+{
+    std::vector<float> samples;
+    for (auto count = in.readInt(); count > 0 && ! in.isExhausted(); --count)
+    {
+        samples.resize ((size_t) jlimit (1, 1 << 18, in.readInt()));
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            const auto minimum = in.readFloat(), maximum = in.readFloat();
+            std::fill (samples.begin(), samples.end(), maximum);
+            std::fill (samples.begin(), samples.begin() + (std::ptrdiff_t) (samples.size() + 1) / 2, minimum);
+            levelVisualizer.pushChannel (ch, nonstd::span<const float> { samples.data(), samples.size() });
+        }
+    }
+}
+#endif
+
 void LevelDetective::processAudio (AudioBuffer<float>& buffer)
 {
     const auto numSamples = buffer.getNumSamples();
@@ -69,6 +120,9 @@ void LevelDetective::processAudio (AudioBuffer<float>& buffer)
 
         nonstd::span<const float> levelChannelData = { levelOutBuffer.getReadPointer (0), (size_t) numSamples };
         levelVisualizer.pushChannel (1, levelChannelData);
+#if JUCE_WASM
+        addShownBlock (audioChannelData.data(), levelChannelData.data(), numSamples);
+#endif
     }
     else
     {
@@ -89,6 +143,9 @@ void LevelDetective::processAudioBypassed (AudioBuffer<float>& buffer)
         nonstd::span<const float> levelChannelData = { levelOutBuffer.getReadPointer (0), (size_t) numSamples };
         levelVisualizer.pushChannel (0, audioChannelData);
         levelVisualizer.pushChannel (1, levelChannelData);
+#if JUCE_WASM
+        addShownBlock (audioChannelData.data(), levelChannelData.data(), numSamples);
+#endif
         outputBuffers.getReference (LevelOutput) = &levelOutBuffer;
     }
 }

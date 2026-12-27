@@ -26,6 +26,22 @@ public:
     void processAudio (AudioBuffer<float>& buffer, const MidiBuffer& hostMidiBuffer);
     void reset() noexcept;
 
+#if JUCE_WASM
+    /**
+     * New oversampling and what has to start again after a NaN allocate memory in all processors. The original does the former in
+     * processAudio(). Here the main thread does both, and nothing is heard until it has.
+     */
+    void reinitialise() noexcept
+    {
+        if (samplesSinceStart < 48000) // a module that can't run at this rate gives another NaN at once
+            return;
+        needsReinitialising = true;
+        samplesSinceStart = 0;
+    }
+    bool needsMainThread() const noexcept { return isSilent() || processorNeedsMainThread; }
+    void updateOnMainThread();
+#endif
+
     auto& getProcessors() { return procs; }
     const auto& getProcessors() const { return procs; }
     ProcessorStore& getProcStore() { return procStore; }
@@ -45,12 +61,20 @@ public:
     chowdsp::Broadcaster<void (const ConnectionInfo&)> connectionRemovedBroadcaster;
 
 private:
+#if JUCE_WASM
+    bool isSilent() const noexcept { return isPrepared && (needsReinitialising || ioProcessor.needsOversamplingUpdate()); }
+#endif
     void initializeProcessors();
     void runProcessor (BaseProcessor* proc, AudioBuffer<float>& buffer, bool& outProcessed);
     void parameterChanged (const juce::String& parameterID, float newValue) override;
 
     double mySampleRate = 48000.0;
     int mySamplesPerBlock = 512;
+
+#if JUCE_WASM
+    int samplesSinceStart = 48000;
+    std::atomic_bool isPrepared { false }, needsReinitialising { false }, processorNeedsMainThread { false };
+#endif
 
     OwnedArray<BaseProcessor> procs;
     ProcessorStore& procStore;

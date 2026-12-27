@@ -13,7 +13,8 @@ struct NetlistViewer : Component
 
     void paint (Graphics& g) override;
     void resized() override;
-    bool showWarningView();
+    /** Asks the first time. */
+    void showWarningView (std::function<void()>&& onContinue);
     bool needsTwoColumns() const;
 
     struct ComponentLabel : Label

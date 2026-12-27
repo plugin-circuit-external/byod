@@ -2,6 +2,10 @@
 
 #include "processors/BaseProcessor.h"
 
+#if JUCE_WASM
+#include "Convolver.h"
+#endif
+
 class AmpIRs : public BaseProcessor, private AudioProcessorValueTreeState::Listener
 {
 public:
@@ -22,14 +26,26 @@ public:
     std::unique_ptr<XmlElement> toXML() override;
     void fromXML (XmlElement* xml, const chowdsp::Version& version, bool loadPosition) override;
 
+#if JUCE_WASM
+    void loadExtraState (const XmlElement& xml) override;
+    bool needsMainThread() const noexcept override { return irParamChanged; }
+    void updateOnMainThread() override;
+#endif
+
 private:
+    void loadBuiltInIR (int irIdx);
     void loadIRFromCurrentState();
     void setMakeupGain (float irSampleRate);
 
     chowdsp::FloatParameter* mixParam = nullptr;
     chowdsp::FloatParameter* gainParam = nullptr;
 
+#if JUCE_WASM
+    Convolver convolution;
+    std::atomic_bool irParamChanged { false };
+#else
     dsp::Convolution convolution { juce::dsp::Convolution::NonUniform { 256 } };
+#endif
     dsp::Gain<float> gain;
     std::atomic<float> makeupGainDB { 0.0f };
 

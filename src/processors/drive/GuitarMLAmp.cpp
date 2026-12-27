@@ -26,6 +26,43 @@ const String customModelTag = "custom_model";
 constexpr std::string_view modelNameTag = "byod_guitarml_model_name";
 } // namespace RONNTags
 
+/** RTNeural reads as many weights as the model should have, also from a file that has fewer. */
+static void checkModel (const chowdsp::json& modelJson)
+{
+    const auto check = [] (bool isValid)
+    {
+        if (! isValid)
+            throw std::runtime_error ("This is no LSTM model with 40 hidden units.");
+    };
+    const auto isVector = [] (const chowdsp::json& values, size_t size)
+    {
+        return values.is_array() && values.size() == size
+               && std::all_of (values.begin(), values.end(), [] (const auto& v)
+                               { return v.is_number() && std::isfinite (v.template get<float>()); });
+    };
+    const auto isMatrix = [&isVector] (const chowdsp::json& rows, size_t numRows, size_t numColumns)
+    {
+        return rows.is_array() && rows.size() == numRows
+               && std::all_of (rows.begin(), rows.end(), [&] (const auto& row)
+                               { return isVector (row, numColumns); });
+    };
+
+    const auto& modelData = modelJson.at ("model_data");
+    const auto numInputs = modelData.value ("input_size", 1);
+    const auto sampleRate = modelData.value ("sample_rate", 44100.0);
+    check ((numInputs == 1 || numInputs == 2) && modelData.value ("hidden_size", 0) == 40);
+    check (sampleRate >= 1000.0 && sampleRate <= 1.0e6);
+    check (! modelJson.contains (RONNTags::modelNameTag) || modelJson[RONNTags::modelNameTag].is_string());
+
+    const auto& weights = modelJson.at ("state_dict");
+    check (isMatrix (weights.at ("rec.weight_ih_l0"), 160, (size_t) numInputs));
+    check (isMatrix (weights.at ("rec.weight_hh_l0"), 160, 40));
+    check (isVector (weights.at ("rec.bias_ih_l0"), 160));
+    check (isVector (weights.at ("rec.bias_hh_l0"), 160));
+    check (isMatrix (weights.at ("lin.weight"), 1, 40));
+    check (isVector (weights.at ("lin.bias"), 1));
+}
+
 GuitarMLAmp::GuitarMLAmp (UndoManager* um) : BaseProcessor ("GuitarML", createParameterLayout(), um)
 {
     using namespace ParameterHelpers;
@@ -70,6 +107,8 @@ ParamLayout GuitarMLAmp::createParameterLayout()
 
 void GuitarMLAmp::loadModelFromJson (const chowdsp::json& modelJson, const String& newModelName)
 {
+    checkModel (modelJson);
+
     const auto& modelDataJson = modelJson.at ("model_data");
     const auto numInputs = modelDataJson.value ("input_size", 1);
     const auto hiddenSize = modelDataJson.value ("hidden_size", 0);
@@ -123,15 +162,45 @@ void GuitarMLAmp::loadModelFromJson (const chowdsp::json& modelJson, const Strin
     if (newModelName.isNotEmpty())
         cachedModel[RONNTags::modelNameTag] = newModelName;
 
+#if JUCE_WASM
+    ++revision;
+#endif
+
     modelChangeBroadcaster();
 }
 
+#if JUCE_WASM
+void GuitarMLAmp::loadExtraState (const XmlElement& xml)
+{
+    const auto modelJson = chowdsp::json::parse (xml.getStringAttribute (RONNTags::customModelTag).toStdString(), nullptr, false);
+    if (modelJson.is_discarded() || modelJson == cachedModel)
+        return;
+
+    try
+    {
+        loadModelFromJson (modelJson);
+    }
+    catch (const std::exception&)
+    {
+    }
+}
+
+void GuitarMLAmp::saveHiddenState (XmlElement& xml) const
+{
+    xml.setAttribute ("normalization_gain", (double) normalizationGain);
+}
+
+void GuitarMLAmp::loadHiddenState (const XmlElement& xml)
+{
+    normalizationGain = xml.getDoubleAttribute ("normalization_gain", 1.0) == 0.5 ? 0.5f : 1.0f;
+}
+#endif
+
 void GuitarMLAmp::loadModel (int modelIndex, Component* parentComponent)
 {
-    normalizationGain = 1.0f;
-
     if (juce::isPositiveAndBelow (modelIndex, RONNTags::numBuiltInModels))
     {
+        normalizationGain = 1.0f;
         int modelDataSize = 0;
         const auto* modelData = BinaryData::getNamedResource (RONNTags::guitarMLModelResources[modelIndex].toRawUTF8(), modelDataSize);
         jassert (modelData != nullptr);
@@ -164,6 +233,7 @@ void GuitarMLAmp::loadModel (int modelIndex, Component* parentComponent)
                                                  auto chosenFileStream = chosenFile.createInputStream (URL::InputStreamOptions (URL::ParameterHandling::inAddress));
                                                  const auto& modelJson = chowdsp::JSONUtils::fromInputStream (*chosenFileStream);
                                                  loadModelFromJson (modelJson, chosenFile.getLocalFile().getFileNameWithoutExtension());
+                                                 normalizationGain = 1.0f;
                                              }
 #else
                 const auto chosenFile = modelChooser.getResult();
@@ -177,11 +247,12 @@ void GuitarMLAmp::loadModel (int modelIndex, Component* parentComponent)
                 {
                     const auto& modelJson = chowdsp::JSONUtils::fromFile (chosenFile);
                     loadModelFromJson (modelJson, chosenFile.getFileNameWithoutExtension());
+                    normalizationGain = 1.0f;
                 }
 #endif
                                              catch (const std::exception& exc)
                                              {
-                                                 loadModel (0);
+                                                 modelChangeBroadcaster(); // the model is still the last one
                                                  const auto errorMessage = String { "Unable to load GuitarML model from file!\n\n" } + exc.what();
                                                  ErrorMessageView::showErrorMessage ("GuitarML Error",
                                                                                      errorMessage,

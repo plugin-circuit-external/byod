@@ -183,6 +183,10 @@ public:
 
     void setPosition (juce::Point<int> pos, juce::Rectangle<int> parentBounds);
     void setPosition (const BaseProcessor& other) { editorPosition = other.editorPosition; }
+#if JUCE_WASM
+    void setRelativePosition (juce::Point<float> position) { editorPosition = position; }
+    juce::Point<float> getRelativePosition() const { return editorPosition; }
+#endif
     juce::Point<int> getPosition (juce::Rectangle<int> parentBounds);
 
     const auto& getParameters() const { return AudioProcessor::getParameters(); }
@@ -203,12 +207,41 @@ public:
     /** Provided by the processor chain */
     const PlayheadHelpers* playheadHelpers = nullptr;
 
+#if JUCE_WASM
+    // The two halves of the port to the web, see wclap/sync.h. All but needsMainThread() is for the main thread.
+
+    uint32_t uid = 0; // names this processor in both halves
+    uint32_t revision = 0; // counts the changes to what the state has beside parameters, position and connections
+
+    /** Takes from a state what is no parameter, while the audio thread may be playing. */
+    virtual void loadExtraState (const XmlElement& xml);
+
+    /** What the processor knows, but its state doesn't tell. */
+    virtual void saveHiddenState (XmlElement&) const {}
+    virtual void loadHiddenState (const XmlElement&) {}
+
+    /** What is measured in one half, and shown in the other. */
+    virtual void writeDisplay (OutputStream&) {}
+    virtual void readDisplay (InputStream&) {}
+    void setInputLevelDB (int portIndex, float level) { portMagnitudes[(size_t) portIndex].currentMagnitudeDB = level; }
+
+    /** Work that the audio thread leaves to the main thread. */
+    virtual bool needsMainThread() const noexcept { return false; }
+    virtual void updateOnMainThread() {}
+#endif
+
+    bool isInputPortConnected (int portIndex) const { return inputsConnected.contains (portIndex); }
+
     /** Returns a tooltip string for a given port. */
     virtual String getTooltipForPort (int portIndex, bool isInput);
 
 protected:
     virtual void prepare (double sampleRate, int samplesPerBlock) = 0;
     virtual void releaseMemory() {}
+#if BYOD_PAGE
+    /** Nothing is played in the page: instead of prepare(), for processors that show the sound. */
+    virtual void prepareDisplay (double /*sampleRate*/, int /*samplesPerBlock*/) {}
+#endif
     virtual void processAudio (AudioBuffer<float>& buffer) = 0;
 
     /** All multi-input or multi-output modules should override this method! */
@@ -250,12 +283,14 @@ protected:
     std::unique_ptr<Component> netlistWindow {};
     std::unique_ptr<netlist::CircuitQuantityList> netlistCircuitQuantities {};
 
+#if ! JUCE_WASM // there it is wclap/Convolver.h
     /**
      * If your processor uses convolution, you can use this shared
      * messaging queue to avoid creating a new background thread
      * for each instance.
      */
     auto& getSharedConvolutionMessageQueue() { return convolutionMessageQueue.get(); }
+#endif
 
     enum class BasicInputPort
     {
@@ -287,11 +322,13 @@ private:
 
     juce::Point<float> editorPosition;
 
+#if ! JUCE_WASM
     struct ConvolutionMessageQueue : public dsp::ConvolutionMessageQueue
     {
         ConvolutionMessageQueue() : dsp::ConvolutionMessageQueue (2048) {}
     };
     SharedResourcePointer<ConvolutionMessageQueue> convolutionMessageQueue;
+#endif
 
     struct PortMagnitude
     {

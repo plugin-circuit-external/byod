@@ -66,7 +66,15 @@ PresetManager::PresetManager (ProcessorChain* chain, AudioProcessorValueTreeStat
     loadDefaultPreset();
     vts.undoManager->clearUndoHistory();
 
+#if ! JUCE_WASM
     setUserPresetConfigFile (chowdsp::toString (userPresetPath));
+#else
+    // One folder, whose files both halves of the port have. What says where it is, is no such file
+    setUserPresetConfigFile ("ChowdhuryDSP/BYOD_UserPresets.txt");
+    const auto userPresetFolder = File::getSpecialLocation (File::userApplicationDataDirectory).getChildFile ("ChowdhuryDSP/BYOD/Presets");
+    userPresetFolder.createDirectory();
+    setUserPresetPath (userPresetFolder);
+#endif
 
 #if JUCE_IOS
     const auto groupDir = File::getContainerForSecurityApplicationGroupIdentifier ("group.com.chowdsp.BYOD");
@@ -304,13 +312,45 @@ void PresetManager::loadPresetState (const XmlElement* xml)
     procChain->getStateHelper().loadProcChain (xml, statePluginVersion, true, processor.getActiveEditor());
 }
 
+#if JUCE_WASM
+void PresetManager::setCurrentPreset (const XmlElement& presetState)
+{
+    auto preset = std::make_unique<chowdsp::Preset> (presetState.getChildByName (chowdsp::Preset::presetTag));
+    if (! preset->isValid())
+        return;
+
+    keepAlivePreset.swap (preset);
+    currentPreset = keepAlivePreset.get();
+    setIsDirty (presetState.getBoolAttribute ("preset_dirty"));
+    listeners.call (&Listener::selectedPresetChanged);
+}
+#endif
+
 File PresetManager::getPresetFile (const chowdsp::Preset& preset) const
 {
     return getPresetFile (preset.getVendor(), preset.getCategory(), preset.getName());
 }
 
+#if JUCE_WASM
+/** Any text makes a name of a file in this folder. Upper and lower case may be the same file where the module keeps it. */
+static File getLegalChild (const File& folder, const String& text)
+{
+    auto name = File::createLegalFileName (text);
+    if (name.startsWithChar ('.') || name.startsWithChar ('~') || name.isEmpty())
+        name = "_" + name;
+    for (const auto& file : folder.findChildFiles (File::findFilesAndDirectories, false))
+        if (file.getFileName().equalsIgnoreCase (name))
+            return file;
+    return { folder.getFullPathName() + "/" + name };
+}
+#endif
+
 File PresetManager::getPresetFile (const String& vendor, const String& category, const String& name) const
 {
+#if JUCE_WASM
+    const auto vendorFolder = getLegalChild (getUserPresetPath(), vendor);
+    return getLegalChild (category.isEmpty() ? vendorFolder : getLegalChild (vendorFolder, category), name + PresetConstants::presetExt);
+#endif
     return getUserPresetPath()
         .getChildFile (vendor)
         .getChildFile (category)
@@ -359,6 +399,7 @@ void PresetManager::saveUserPreset (const String& name, const String& category, 
     Logger::writeToLog ("Saving user preset, name: \"" + name + "\", category: \"" + category + "\"");
 
     auto stateXml = savePresetState();
+    retiredPresets.push_back (std::move (keepAlivePreset));
     keepAlivePreset = std::make_unique<chowdsp::Preset> (name, getUserPresetName(), *stateXml, category);
     if (keepAlivePreset != nullptr)
     {
@@ -389,12 +430,17 @@ void PresetManager::loadUserPresetsFromFolder (const juce::File& file)
 
     // delete old user presets
     const auto& procStore = procChain->getProcStore();
-    sst::cpputils::nodal_erase_if (presetMap, [factoryPresets = getFactoryPresets (procStore)] (const auto& presetPair)
-                                   { return ! sst::cpputils::contains (factoryPresets, presetPair.second); });
+    const auto factoryPresets = getFactoryPresets (procStore);
+    for (auto iter = presetMap.begin(); iter != presetMap.end();)
+    {
+        const auto preset = iter++;
+        if (! sst::cpputils::contains (factoryPresets, preset->second))
+            retiredMapPresets.push_back (presetMap.extract (preset));
+    }
 
     int presetID = userIDMap[userPresetsName];
     while (presetMap.find (presetID) != presetMap.end())
-        presetMap.erase (presetID++);
+        retiredMapPresets.push_back (presetMap.extract (presetID++));
 
     filterPresets (presets, procStore);
     sortPresets (presets);
@@ -409,6 +455,7 @@ void PresetManager::loadPresetSafe (std::unique_ptr<chowdsp::Preset> presetToLoa
         return;
     }
 
+    retiredPresets.push_back (std::move (keepAlivePreset));
     keepAlivePreset = std::move (presetToLoad);
     loadPreset (*keepAlivePreset);
 }

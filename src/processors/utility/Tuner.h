@@ -2,6 +2,10 @@
 
 #include "../BaseProcessor.h"
 
+#if JUCE_WASM
+#include "DisplayTask.h"
+#endif
+
 class Tuner : public BaseProcessor
 {
 public:
@@ -16,10 +20,24 @@ public:
     void prepare (double sampleRate, int samplesPerBlock) override;
     void processAudio (AudioBuffer<float>& buffer) override;
 
+#if BYOD_PAGE
+    void prepareDisplay (double sampleRate, int samplesPerBlock) override { prepare (sampleRate, samplesPerBlock); }
+#endif
+#if JUCE_WASM
+    void writeDisplay (OutputStream& out) override { tunerTask.write (out); }
+    void readDisplay (InputStream& in) override { tunerTask.read (in); }
+#endif
+
 private:
+#if JUCE_WASM
+    struct TunerBackgroundTask : DisplayTask
+    {
+        TunerBackgroundTask() : DisplayTask (96000.0) {}
+#else
     struct TunerBackgroundTask : chowdsp::TimeSliceAudioUIBackgroundTask
     {
         TunerBackgroundTask() : chowdsp::TimeSliceAudioUIBackgroundTask ("Tuner Background Task") {}
+#endif
 
         void prepareTask (double sampleRate, int samplesPerBlock, int& requestedBlockSize, int& waitMs) override;
         void resetTask() override;

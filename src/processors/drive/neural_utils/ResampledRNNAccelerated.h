@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RNNAccelerated.h"
+#include "RNNResampler.h"
 #include <pch.h>
 
 template <int numIns, int hiddenSize, int RecurrentLayerType = RecurrentLayerType::LSTMLayer>
@@ -69,7 +70,7 @@ private:
         model_variant;
 
     using ResamplerType = chowdsp::ResamplingTypes::LanczosResampler<8192, 8>;
-    chowdsp::ResampledProcess<ResamplerType> resampler;
+    RNNResampler<ResamplerType> resampler;
     bool needsResampling = true;
     double targetSampleRate = 48000.0;
 

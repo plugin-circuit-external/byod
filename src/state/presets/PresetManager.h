@@ -45,6 +45,11 @@ public:
 
     static void showErrorMessage (const String& title, const String& message, Component* associatedComp);
 
+#if JUCE_WASM
+    /** What saveXmlState() has written, without loading the preset: the other half of the port has. */
+    void setCurrentPreset (const XmlElement& presetState);
+#endif
+
 #if BYOD_BUILD_PRESET_SERVER
     void presetLoginStatusChanged() override;
 
@@ -75,6 +80,10 @@ private:
 #endif
 
     friend class ChangePresetAction;
+
+    /** The actions in the undo history point to the presets they were made for. */
+    std::vector<std::unique_ptr<chowdsp::Preset>> retiredPresets;
+    std::vector<std::map<int, chowdsp::Preset>::node_type> retiredMapPresets;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PresetManager)
 };

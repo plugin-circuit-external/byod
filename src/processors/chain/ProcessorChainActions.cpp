@@ -119,8 +119,11 @@ AddOrRemoveProcessor::AddOrRemoveProcessor (ProcessorChain& procChain, BaseProce
 }
 
 template <typename PointerType>
-bool waitForPointerCheck (const PointerType& pointer, int waitCycles = 6)
+bool waitForPointerCheck (const PointerType& pointer, [[maybe_unused]] int waitCycles = 6)
 {
+#if JUCE_WASM // nothing to wait for
+    return pointer != nullptr;
+#else
     int count = 0;
     while (pointer == nullptr)
     {
@@ -132,6 +135,7 @@ bool waitForPointerCheck (const PointerType& pointer, int waitCycles = 6)
     }
 
     return true;
+#endif
 }
 
 bool AddOrRemoveProcessor::perform()

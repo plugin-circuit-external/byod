@@ -45,6 +45,11 @@ BaseProcessor::~BaseProcessor() = default;
 
 void BaseProcessor::prepareProcessing (double sampleRate, int numSamples)
 {
+#if BYOD_PAGE
+    prepareDisplay (sampleRate, numSamples);
+    return;
+#endif
+
     prepare (sampleRate, numSamples);
 
     for (auto& b : inputBuffers)
@@ -144,6 +149,7 @@ std::unique_ptr<XmlElement> BaseProcessor::toXML()
 
     if (netlistCircuitQuantities != nullptr)
     {
+        xml->deleteAllChildElementsWithTagName ("circuit_elements"); // of the state that was loaded last
         auto circuitXML = std::make_unique<XmlElement> ("circuit_elements");
 
         for (const auto& quantity : *netlistCircuitQuantities)
@@ -178,7 +184,7 @@ void BaseProcessor::fromXML (XmlElement* xml, const chowdsp::Version&, bool load
             {
                 const auto name = juce::String { quantity.name };
                 if (circuitXML->hasAttribute (name))
-                    quantity.value = (float) circuitXML->getDoubleAttribute (name, (double) quantity.defaultValue);
+                    quantity.value = jlimit (quantity.minValue, quantity.maxValue, (float) circuitXML->getDoubleAttribute (name, (double) quantity.defaultValue));
                 else
                     quantity.value = quantity.defaultValue;
             }
@@ -196,6 +202,25 @@ void BaseProcessor::fromXML (XmlElement* xml, const chowdsp::Version&, bool load
         }
     }
 }
+
+#if JUCE_WASM
+void BaseProcessor::loadExtraState (const XmlElement& xml)
+{
+    const auto* circuitXML = xml.getChildByName ("circuit_elements");
+    if (netlistCircuitQuantities == nullptr || circuitXML == nullptr)
+        return;
+
+    for (auto& quantity : *netlistCircuitQuantities)
+    {
+        const auto value = (float) circuitXML->getDoubleAttribute (juce::String { quantity.name }, (double) quantity.value);
+        if (value >= quantity.minValue && value <= quantity.maxValue && value != quantity.value)
+        {
+            quantity.value = value;
+            quantity.needsUpdate = true; // the audio thread calls the setter, as for edits in the original
+        }
+    }
+}
+#endif
 
 void BaseProcessor::loadPositionInfoFromXML (XmlElement* xml)
 {

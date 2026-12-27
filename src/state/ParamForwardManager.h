@@ -24,6 +24,20 @@ public:
 
     void setUsingLegacyMode (bool useLegacy);
 
+#if JUCE_WASM
+    struct Offset
+    {
+        BaseProcessor* proc;
+        int offset, slotIndex;
+    };
+
+    /** The first parameter of this processor for the host, or -1 */
+    int getForwardingOffset (const BaseProcessor& proc) const;
+
+    /** For all processors. After a state in legacy mode, they can't be told from the state. */
+    void setForwardingOffsets (const std::vector<Offset>& offsets);
+#endif
+
     static constexpr SettingID refreshParamTreeID = "refresh_param_tree"; // IOS+AUv3 only!
 
 private:

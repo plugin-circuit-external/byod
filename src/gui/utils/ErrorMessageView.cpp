@@ -15,25 +15,20 @@ ErrorMessageView::ErrorMessageView()
     { setVisible (false); };
 
     addAndMakeVisible (yesButton);
-    yesButton.onClick = [this]
-    {
-        result = 1;
-        setVisible (false);
-    };
 
     addAndMakeVisible (noButton);
     noButton.onClick = [this]
-    {
-        result = 0;
-        setVisible (false);
-    };
+    { setVisible (false); };
 
     addAndMakeVisible (custom1Button);
     addAndMakeVisible (custom2Button);
 }
 
-static BYODPluginEditor* findTopLevelEditor (Component* currentComponent)
+static BYODPluginEditor* findTopLevelEditor ([[maybe_unused]] Component* currentComponent)
 {
+#if BYOD_HEADLESS
+    return nullptr;
+#else
     BYODPluginEditor* topLevelEditor = nullptr;
     while (currentComponent != nullptr)
     {
@@ -47,6 +42,7 @@ static BYODPluginEditor* findTopLevelEditor (Component* currentComponent)
     jassert (topLevelEditor != nullptr);
 
     return topLevelEditor;
+#endif
 }
 
 void ErrorMessageView::showErrorMessage (const String& title, const String& message, const String& buttonText, Component* comp)
@@ -70,24 +66,18 @@ void ErrorMessageView::showErrorMessage (const String& title, const String& mess
     }
 }
 
-bool ErrorMessageView::showYesNoBox (const juce::String& title, const juce::String& message, juce::Component* comp)
+void ErrorMessageView::showYesNoBox (const juce::String& title, const juce::String& message, juce::Component* comp, std::function<void()>&& yesAction)
 {
     // similar to:
-    //    return NativeMessageBox::showYesNoBox (MessageBoxIconType::WarningIcon, title, message, comp) == 1;
+    //    if (NativeMessageBox::showYesNoBox (MessageBoxIconType::WarningIcon, title, message, comp) == 1)
+    //        yesAction();
 
     if (auto* topLevelEditor = findTopLevelEditor (comp))
     {
         auto& errorMessageView = topLevelEditor->getErrorMessageView();
-        errorMessageView.setParametersYesNo (title, message);
+        errorMessageView.setParametersYesNo (title, message, std::move (yesAction));
         errorMessageView.setVisible (true);
-
-        while (errorMessageView.result < 0)
-            MessageManager::getInstance()->runDispatchLoopUntil (50);
-
-        return errorMessageView.result > 0;
     }
-
-    return false;
 }
 
 void ErrorMessageView::showCrashLogView (File logFile, Component* comp) // NOLINT
@@ -145,12 +135,17 @@ void ErrorMessageView::setParameters (const juce::String& titleText,
     custom2Button.setVisible (false);
 }
 
-void ErrorMessageView::setParametersYesNo (const String& titleText, const String& messageText)
+void ErrorMessageView::setParametersYesNo (const String& titleText, const String& messageText, std::function<void()>&& yesAction)
 {
-    result = -1;
     setAlwaysOnTop (true);
     title.setText (titleText, juce::dontSendNotification);
     message.setText (messageText, juce::dontSendNotification);
+
+    yesButton.onClick = [this, action = std::move (yesAction)]
+    {
+        setVisible (false);
+        action();
+    };
 
     closeButton.setVisible (false);
     yesButton.setVisible (true);
@@ -166,7 +161,6 @@ void ErrorMessageView::setParametersCustom (const String& titleText,
                                             const String& button2Text,
                                             std::function<void()>&& button2Action)
 {
-    result = -1;
     setAlwaysOnTop (true);
     title.setText (titleText, juce::dontSendNotification);
     message.setText (messageText, juce::dontSendNotification);

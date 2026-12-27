@@ -37,6 +37,12 @@ public:
     auto& getUndoManager() { return undoManager; }
     auto& getStateManager() { return *stateManager; }
 
+#if JUCE_WASM
+    auto& getParamForwarder() { return *paramForwarder; }
+    uint32_t numStatesLoaded = 0;
+    String getWrapperTypeString() const override { return "CLAP"; }
+#endif
+
 #if HAS_CLAP_JUCE_EXTENSIONS
     bool supportsPresetLoad() const noexcept override
     {
@@ -49,8 +55,10 @@ private:
     void processBypassDelay (AudioBuffer<float>& buffer);
     void updateSampleLatency (int latencySamples);
 
+#if ! JUCE_WASM
     std::optional<File> crashLogFile;
     chowdsp::PluginLogger logger;
+#endif
     chowdsp::SharedPluginSettings pluginSettings;
     [[maybe_unused]] chowdsp::SharedLNFAllocator lnfAllocator; // keep alive!
 

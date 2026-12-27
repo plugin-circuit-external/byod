@@ -93,7 +93,7 @@ bool NetlistViewer::needsTwoColumns() const
     return labelPairs.size() > maxItemsPerColumn;
 }
 
-bool NetlistViewer::showWarningView()
+void NetlistViewer::showWarningView (std::function<void()>&& onContinue)
 {
     if (! pluginSettings->getProperty<bool> (netlistWarningShownID))
     {
@@ -104,20 +104,20 @@ bool NetlistViewer::showWarningView()
                                                                "headphones.\n\n"
                                                                "Are you sure you want to continue?";
 
-        if (ErrorMessageView::showYesNoBox ("Warning",
-                                            chowdsp::toString (netlistViewWarning),
-                                            this))
-        {
-            pluginSettings->setProperty (netlistWarningShownID, true);
-            return true;
-        }
-        else
-        {
-            return false;
-        }
+        ErrorMessageView::showYesNoBox ("Warning",
+                                        chowdsp::toString (netlistViewWarning),
+                                        this,
+                                        [safeThis = SafePointer { this }, action = std::move (onContinue)]
+                                        {
+                                            if (safeThis == nullptr)
+                                                return;
+                                            safeThis->pluginSettings->setProperty (netlistWarningShownID, true);
+                                            action();
+                                        });
+        return;
     }
 
-    return true;
+    onContinue();
 }
 
 void NetlistViewer::paint (Graphics& g)
@@ -253,11 +253,13 @@ juce::PopupMenu::Item createNetlistViewerPopupMenuItem (BaseProcessor& processor
         auto netlistWindow = std::make_unique<NetlistWindow> (*topLevelEditor, *processor.getNetlistCircuitQuantities());
         auto* netlistWindowCast = static_cast<NetlistWindow*> (netlistWindow.get()); // NOLINT
         netlistWindowCast->setResizable (false, false);
-        if (netlistWindow->getViewComponent().showWarningView())
-        {
-            netlistWindowCast->show();
-            processor.setNetlistWindow (std::move (netlistWindow));
-        }
+        processor.setNetlistWindow (std::move (netlistWindow));
+        netlistWindowCast->getViewComponent().showWarningView (
+            [safeWindow = Component::SafePointer { netlistWindowCast }]
+            {
+                if (safeWindow != nullptr)
+                    safeWindow->show();
+            });
     };
     return item;
 }

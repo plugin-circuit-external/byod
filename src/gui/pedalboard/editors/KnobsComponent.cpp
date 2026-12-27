@@ -200,7 +200,7 @@ void KnobsComponent::paint (Graphics& g)
             return;
 
         auto font = Font ((float) nameHeight - 2.0f).boldened();
-        while (font.getStringWidth (name) > textWidth)
+        while (GlyphArrangement::getStringWidthInt (font, name) > textWidth)
             font = Font (font.getHeight() - 0.5f).boldened();
 
         g.setFont (font);

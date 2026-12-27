@@ -212,12 +212,18 @@ int PresetsComp::addBasicPresetOptions (PopupMenu* menu, int optionID)
                                                   return;
                                               }
 
-                                              if (ErrorMessageView::showYesNoBox ("Preset Deletion", "Are you sure you want to delete this preset? This operation cannot be undone.", safeParent.getComponent()))
-                                              {
-                                                  presetFile.deleteFile();
-                                                  manager.loadDefaultPreset();
-                                                  manager.loadUserPresetsFromFolder (manager.getUserPresetPath());
-                                              }
+                                              ErrorMessageView::showYesNoBox ("Preset Deletion",
+                                                                              "Are you sure you want to delete this preset? This operation cannot be undone.",
+                                                                              safeParent.getComponent(),
+                                                                              [safeThis = SafePointer { this }, presetFile]
+                                                                              {
+                                                                                  if (safeThis == nullptr)
+                                                                                      return;
+                                                                                  auto& mgr = safeThis->presetManager;
+                                                                                  presetFile.deleteFile();
+                                                                                  mgr.loadDefaultPreset();
+                                                                                  mgr.loadUserPresetsFromFolder (mgr.getUserPresetPath());
+                                                                              });
                                           }
                                       });
     }
@@ -249,6 +255,11 @@ int PresetsComp::addPresetShareOptions (PopupMenu* menu, int optionID)
                                   [&]
                                   {
                                       const auto presetText = SystemClipboard::getTextFromClipboard();
+#if JUCE_WASM
+                                      // A page only gets what the user pastes with the keyboard
+                                      if (XmlDocument::parse (presetText) == nullptr)
+                                          ErrorMessageView::showErrorMessage ("Paste Preset", "Press Ctrl+V (Cmd+V on a Mac) with a preset in the clipboard, then choose \"Paste Preset\" again.", "OK", getParentComponent());
+#endif
                                       if (presetText.isEmpty())
                                           return;
 
@@ -267,6 +278,11 @@ int PresetsComp::addPresetShareOptions (PopupMenu* menu, int optionID)
 
 int PresetsComp::addCustomPresetFolderOptions (PopupMenu* menu, int optionID)
 {
+#if JUCE_WASM
+    return addPresetMenuItem (menu, optionID, "Save Current Preset To File", [&]
+                              { saveToFileBrowser(); });
+#endif
+
     if (manager.getUserPresetPath().isDirectory())
     {
         optionID = addPresetMenuItem (menu, optionID, "Go to Preset Folder...", [&]
@@ -276,6 +292,28 @@ int PresetsComp::addCustomPresetFolderOptions (PopupMenu* menu, int optionID)
     return addPresetMenuItem (menu, optionID, "Choose Preset Folder...", [&]
                               { chooseUserPresetFolder ({}); });
 }
+
+#if JUCE_WASM
+void PresetsComp::saveToFileBrowser()
+{
+    const auto* currentPreset = manager.getCurrentPreset();
+    if (currentPreset == nullptr)
+        return;
+
+    // what is on the board, not what the preset was before it was changed
+    const auto xml = std::shared_ptr<XmlElement> (chowdsp::Preset { currentPreset->getName(),
+                                                                    currentPreset->getVendor(),
+                                                                    *presetManager.savePresetState(),
+                                                                    currentPreset->getCategory() }
+                                                      .toXml());
+    const auto name = File::createLegalFileName (currentPreset->getName()).trimCharactersAtStart ("~. ");
+    fileChooser = std::make_shared<FileChooser> ("Save Preset", File ("/" + (name.isEmpty() ? String ("Untitled") : name) + PresetConstants::presetExt), "*" + PresetConstants::presetExt);
+    fileChooser->launchAsync (FileBrowserComponent::saveMode, [xml] (const FileChooser& fc)
+                              {
+                                  if (fc.getResult() != File())
+                                      xml->writeTo (fc.getResult()); });
+}
+#endif
 
 void PresetsComp::loadFromFileBrowser()
 {
@@ -287,8 +325,14 @@ void PresetsComp::loadFromFileBrowser()
                                   if (fc.getResults().isEmpty())
                                       return;
 
+#if JUCE_WASM // the file is gone afterwards, and none of the user's presets
+                                  const auto presetXml = XmlDocument::parse (fc.getResult());
+                                  presetManager.loadPresetSafe (std::make_unique<chowdsp::Preset> (presetXml.get()),
+                                                                safeParent.getComponent());
+#else
                                   presetManager.loadPresetSafe (std::make_unique<chowdsp::Preset> (fc.getResult()),
                                                                 safeParent.getComponent());
+#endif
                               });
 }
 
@@ -350,18 +394,29 @@ void PresetsComp::savePreset (const PresetSaveInfo& saveInfo)
 {
     auto savePresetLambda = [safeParent = SafePointer { getParentComponent() }] (PresetManager& presetMgr, const PresetSaveInfo& sInfo)
     {
-        if (presetMgr.getPresetFile (presetMgr.getUserPresetName(), sInfo.category, sInfo.name).existsAsFile())
+        auto save = [&presetMgr, sInfo]
+        {
+            if (sInfo.fileToReplace != File())
+                sInfo.fileToReplace.deleteFile();
+            presetMgr.saveUserPreset (sInfo.name, sInfo.category, sInfo.isPublic, sInfo.presetID);
+        };
+
+        const auto presetFile = presetMgr.getPresetFile (presetMgr.getUserPresetName(), sInfo.category, sInfo.name);
+        if (presetFile.existsAsFile() && presetFile != sInfo.fileToReplace)
         {
             const String warningBoxTitle = "Preset Save Warning!";
             const String warningBoxMessage = "You are about to overwrite an existing preset! Are you sure you want to continue?";
-            if (! ErrorMessageView::showYesNoBox (warningBoxTitle, warningBoxMessage, safeParent.getComponent()))
-                return;
+            ErrorMessageView::showYesNoBox (warningBoxTitle, warningBoxMessage, safeParent.getComponent(), std::move (save));
+            return;
         }
 
-        presetMgr.saveUserPreset (sInfo.name, sInfo.category, sInfo.isPublic, sInfo.presetID);
+        save();
     };
 
     auto presetPath = manager.getUserPresetPath();
+#if JUCE_WASM
+    presetPath.createDirectory();
+#endif
     if (presetPath == juce::File() || ! presetPath.isDirectory())
     {
         presetPath.deleteRecursively();

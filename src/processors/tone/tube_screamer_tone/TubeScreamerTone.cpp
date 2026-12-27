@@ -90,7 +90,7 @@ TubeScreamerTone::TubeScreamerTone (UndoManager* um) : BaseProcessor ("TS-Tone",
         [this] (const netlist::CircuitQuantity& self)
         {
             for (auto& wdfModel : wdf)
-                wdfModel.R12_C7.setResistanceValue (self.value.load());
+                wdfModel.R12_C7.setCapacitanceValue (self.value.load());
         },
         1.0e-12f,
         100.0e-3f);

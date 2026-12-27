@@ -11,7 +11,25 @@ ChainIOProcessor::ChainIOProcessor (AudioProcessorValueTreeState& vts, std::func
     loadParameterPointer (inGainParam, vts, inGainTag);
     loadParameterPointer (outGainParam, vts, outGainTag);
     loadParameterPointer (dryWetParam, vts, dryWetTag);
+#if JUCE_WASM
+    osParams[0] = vts.getRawParameterValue ("os_factor");
+    osParams[1] = vts.getRawParameterValue ("os_mode");
+#endif
 }
+
+#if JUCE_WASM
+void ChainIOProcessor::updateOversampling()
+{
+    for (int i = 0; i < 2; ++i)
+        osValues[i] = osParams[i]->load();
+
+    if (isPrepared && oversampling.updateOSFactor())
+    {
+        oversampling.reset();
+        latencyChangedCallbackFunc ((int) oversampling.getLatencySamples());
+    }
+}
+#endif
 
 void ChainIOProcessor::createParameters (Parameters& params)
 {
@@ -37,6 +55,14 @@ void ChainIOProcessor::createParameters (Parameters& params)
 
 void ChainIOProcessor::prepare (double sampleRate, int samplesPerBlock)
 {
+#if JUCE_WASM
+    for (int i = 0; i < 2; ++i)
+        osValues[i] = osParams[i]->load();
+#endif
+#if BYOD_PAGE
+    samplesPerBlock = 1; // plays nothing, but shows the latencies
+#endif
+
     oversampling.prepareToPlay (sampleRate, samplesPerBlock, 2);
 
     dsp::ProcessSpec spec { sampleRate, (uint32) samplesPerBlock, 2 };
@@ -120,6 +146,7 @@ bool ChainIOProcessor::processChannelInputs (const AudioBuffer<float>& buffer)
 
 dsp::AudioBlock<float> ChainIOProcessor::processAudioInput (const AudioBuffer<float>& buffer, bool& sampleRateChanged)
 {
+#if ! JUCE_WASM // ProcessorChain::updateOnMainThread()
     if (oversampling.updateOSFactor())
     {
         sampleRateChanged = true;
@@ -127,6 +154,7 @@ dsp::AudioBlock<float> ChainIOProcessor::processAudioInput (const AudioBuffer<fl
                                { latencyChangedCallbackFunc ((int) oversampling.getLatencySamples()); },
                                true);
     }
+#endif
 
     const auto useStereo = processChannelInputs (buffer);
 

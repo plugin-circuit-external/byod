@@ -23,6 +23,12 @@ public:
     bool getCustomComponents (OwnedArray<Component>& customComps, chowdsp::HostContextProvider& hcp) override;
     void addToPopupMenu (PopupMenu& menu) override;
 
+#if JUCE_WASM
+    void loadExtraState (const XmlElement& xml) override;
+    void saveHiddenState (XmlElement& xml) const override;
+    void loadHiddenState (const XmlElement& xml) override;
+#endif
+
     void loadModel (int modelIndex, Component* parentComponent = nullptr);
     String getCurrentModelName() const;
 

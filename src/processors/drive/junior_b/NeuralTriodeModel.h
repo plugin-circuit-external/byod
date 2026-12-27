@@ -94,7 +94,7 @@ template <typename T, typename ModelType>
 class NeuralTriodeModel
 {
 public:
-#if JUCE_MAC || JUCE_WINDOWS || JUCE_LINUX || JUCE_IOS
+#if JUCE_MAC || JUCE_WINDOWS || JUCE_LINUX || JUCE_IOS || JUCE_WASM
     explicit NeuralTriodeModel (const char* modelData, int modelDataSize)
     {
 #if JUCE_DEBUG

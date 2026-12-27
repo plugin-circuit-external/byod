@@ -2,6 +2,10 @@
 
 #include "../BaseProcessor.h"
 
+#if JUCE_WASM
+#include "DisplayTask.h"
+#endif
+
 class Oscilloscope : public BaseProcessor
 {
 public:
@@ -16,10 +20,24 @@ public:
     void prepare (double sampleRate, int samplesPerBlock) override;
     void processAudio (AudioBuffer<float>& buffer) override;
 
+#if BYOD_PAGE
+    void prepareDisplay (double sampleRate, int samplesPerBlock) override { prepare (sampleRate, samplesPerBlock); }
+#endif
+#if JUCE_WASM
+    void writeDisplay (OutputStream& out) override { scopeTask.write (out); }
+    void readDisplay (InputStream& in) override { scopeTask.read (in); }
+#endif
+
 private:
+#if JUCE_WASM
+    struct ScopeBackgroundTask : DisplayTask
+    {
+        ScopeBackgroundTask() : DisplayTask (192000.0) {}
+#else
     struct ScopeBackgroundTask : chowdsp::TimeSliceAudioUIBackgroundTask
     {
         ScopeBackgroundTask() : chowdsp::TimeSliceAudioUIBackgroundTask ("Oscilloscope Background Task") {}
+#endif
 
         void prepareTask (double sampleRate, int samplesPerBlock, int& requstedBlockSize, int& waitMs) override;
         void resetTask() override;

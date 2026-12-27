@@ -76,11 +76,8 @@ void PresetsSaveDialog::prepareToShow (const chowdsp::Preset* presetToEdit, cons
             return;
         }
 
-        if (! isSaveMode && presetFileToDelete != File())
-            presetFileToDelete.deleteFile();
-
-        presetSaveCallback ({ nameText, categoryLabel.getText (true), publicSwitch.getToggleState(), presetID });
         getParentComponent()->setVisible (false);
+        presetSaveCallback ({ nameText, categoryLabel.getText (true), publicSwitch.getToggleState(), presetID, isSaveMode ? File() : presetFileToDelete });
     };
 }
 

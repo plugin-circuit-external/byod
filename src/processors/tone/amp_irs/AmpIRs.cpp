@@ -1,8 +1,11 @@
 #include "AmpIRs.h"
 #include "processors/ParameterHelpers.h"
 
-AmpIRs::AmpIRs (UndoManager* um) : BaseProcessor ("Amp IRs", createParameterLayout(), um),
+AmpIRs::AmpIRs (UndoManager* um) : BaseProcessor ("Amp IRs", createParameterLayout(), um)
+#if ! JUCE_WASM
+                                   ,
                                    convolution (getSharedConvolutionMessageQueue())
+#endif
 {
     audioFormatManager.registerBasicFormats();
 
@@ -20,7 +23,7 @@ AmpIRs::AmpIRs (UndoManager* um) : BaseProcessor ("Amp IRs", createParameterLayo
     loadParameterPointer (mixParam, vts, mixTag);
     loadParameterPointer (gainParam, vts, gainTag);
 
-    parameterChanged (irTag, vts.getRawParameterValue (irTag)->load());
+    loadBuiltInIR ((int) vts.getRawParameterValue (irTag)->load());
 
     uiOptions.backgroundColour = Colours::darkcyan.brighter (0.1f);
     uiOptions.powerColour = Colours::red.brighter (0.0f);
@@ -59,7 +62,23 @@ void AmpIRs::parameterChanged (const String& parameterID, float newValue)
     if (parameterID != irTag)
         return;
 
-    auto irIdx = (int) newValue;
+#if BYOD_HEADLESS // may be the audio thread
+    irParamChanged = true;
+#else
+    loadBuiltInIR ((int) newValue);
+#endif
+}
+
+#if JUCE_WASM
+void AmpIRs::updateOnMainThread()
+{
+    if (irParamChanged.exchange (false))
+        loadBuiltInIR ((int) vts.getRawParameterValue (irTag)->load());
+}
+#endif
+
+void AmpIRs::loadBuiltInIR (int irIdx)
+{
     if (irIdx >= irNames.size() - 1)
         return;
 
@@ -93,7 +112,7 @@ void AmpIRs::prepare (double sampleRate, int samplesPerBlock)
     if (irState.paramIndex == customIRIndex)
         loadIRFromCurrentState();
     else
-        parameterChanged (irTag, vts.getRawParameterValue (irTag)->load());
+        loadBuiltInIR ((int) vts.getRawParameterValue (irTag)->load());
 }
 
 void AmpIRs::processAudio (AudioBuffer<float>& buffer)

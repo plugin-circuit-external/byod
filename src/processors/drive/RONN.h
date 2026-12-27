@@ -17,8 +17,14 @@ public:
     void prepare (double sampleRate, int samplesPerBlock) override;
     void processAudio (AudioBuffer<float>& buffer) override;
 
+#if JUCE_WASM
+    bool needsMainThread() const noexcept override { return seedChanged; }
+    void updateOnMainThread() override;
+#endif
+
 private:
     void doPrebuffering();
+    void loadSeed (int seedIdx);
 
     // model loading utils
     SpinLock modelLoadingLock;
@@ -33,7 +39,11 @@ private:
     RTNeural::ModelT<float, 1, 1, RTNeural::DenseT<float, 1, 8>, RTNeural::TanhActivationT<float, 8>, RTNeural::Conv1DT<float, 8, 4, 3, 2>, RTNeural::TanhActivationT<float, 4>, RTNeural::GRULayerT<float, 4, 8>, RTNeural::DenseT<float, 8, 1>> neuralNet[2];
 
     std::atomic_bool needsPrebuffering { false };
+#if JUCE_WASM
+    std::atomic_bool seedChanged { false };
+#endif
     int maxBlockSize = 0;
+    AudioBuffer<float> prebuffer;
     DCBlocker dcBlocker;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (RONN)

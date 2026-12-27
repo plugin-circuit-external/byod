@@ -257,7 +257,8 @@ void ProcessorChainStateHelper::loadProcChainInternal (const XmlElement* xml,
             for (auto [cIdx, endPort] : connections)
             {
                 if (auto* procToConnect = cIdx >= 0 ? chain.procs[cIdx] : &chain.outputProcessor;
-                    procToConnect != nullptr && procToConnect != proc && proc->getNumOutputs() > portIdx && procToConnect->getNumInputs() > endPort)
+                    procToConnect != nullptr && procToConnect != proc && proc->getNumOutputs() > portIdx && isPositiveAndBelow (endPort, procToConnect->getNumInputs())
+                    && ! procToConnect->isInputPortConnected (endPort)) // or it would be processed without end
                 {
                     ConnectionInfo info { proc, portIdx, procToConnect, endPort };
                     um->perform (new AddOrRemoveConnection (chain, std::move (info)));

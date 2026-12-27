@@ -37,6 +37,7 @@ private:
 
     float fs = 48000.0f;
     int maxBlockSize = 0;
+    AudioBuffer<float> prebuffer;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BigMuffDrive)
 };

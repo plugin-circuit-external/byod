@@ -129,7 +129,7 @@ ParamLayout Gate::createParameterLayout()
 
 void Gate::prepare (double sampleRate, int samplesPerBlock)
 {
-    levelBuffer.setSize (1, samplesPerBlock);
+    levelBuffer.setSize (2, samplesPerBlock);
 
     gateEnvelope->prepare (sampleRate, samplesPerBlock);
 
@@ -145,11 +145,11 @@ void Gate::processAudio (AudioBuffer<float>& buffer)
     // set up level buffer
     if (numChannels == 1)
     {
-        levelBuffer.makeCopyOf (buffer);
+        levelBuffer.makeCopyOf (buffer, true);
     }
     else
     {
-        levelBuffer.setSize (1, numSamples, true, true, false);
+        levelBuffer.setSize (1, numSamples, false, false, true);
         levelBuffer.copyFrom (0, 0, buffer, 0, 0, numSamples);
 
         for (int ch = 1; ch < numChannels; ++ch)

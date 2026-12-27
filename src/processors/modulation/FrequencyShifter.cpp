@@ -79,6 +79,7 @@ void FrequencyShifter::prepare (double sampleRate, int samplesPerBlock)
     const auto stereoSpec = dsp::ProcessSpec { sampleRate, (uint32_t) samplesPerBlock, 2 };
 
     outputBuffer.setSize (2, samplesPerBlock);
+    dryBuffer.setSize (2, samplesPerBlock);
 
     feedback.prepare (sampleRate, samplesPerBlock);
     dryGain.prepare (sampleRate, samplesPerBlock);

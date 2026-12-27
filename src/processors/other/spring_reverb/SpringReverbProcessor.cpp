@@ -74,7 +74,7 @@ void SpringReverbProcessor::processAudio (AudioBuffer<float>& buffer)
         shakeParam->getCurrentValue() > 0.5f,
     });
 
-    dryBuffer.makeCopyOf (buffer);
+    dryBuffer.makeCopyOf (buffer, true);
 
     reverb->processBlock (buffer);
 

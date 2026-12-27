@@ -116,21 +116,20 @@ void ParamForwardManager::processorAdded (BaseProcessor* proc)
         }
     }
 
-    if (auto slotIndex = proc->getForwardingParameterSlotIndex(); slotIndex >= 0)
+    if (auto slotIndex = proc->getForwardingParameterSlotIndex(); isPositiveAndBelow (slotIndex, numParamSlots) && ! paramSlotUsed[slotIndex])
     {
-        jassert (! paramSlotUsed[slotIndex]);
         setForwardParameterRange (slotIndex);
     }
     else
     {
         slotIndex = getNextUnusedParamSlot();
+        proc->setForwardingParameterSlotIndex (slotIndex);
         if (slotIndex < 0)
         {
             juce::Logger::writeToLog ("Unable to set up forwarding parameters for " + proc->getName() + " - no free slots available!");
             return;
         }
 
-        proc->setForwardingParameterSlotIndex (slotIndex);
         setForwardParameterRange (slotIndex);
     }
 }
@@ -181,6 +180,48 @@ void ParamForwardManager::processorRemoved (const BaseProcessor* proc)
         }
     }
 }
+
+#if JUCE_WASM
+int ParamForwardManager::getForwardingOffset (const BaseProcessor& proc) const
+{
+    const auto* firstParam = proc.getParameters()[0];
+    for (size_t i = 0; i < forwardedParams.size(); ++i)
+        if (forwardedParams[i]->getParam() == firstParam)
+            return (int) i;
+    return -1;
+}
+
+void ParamForwardManager::setForwardingOffsets (const std::vector<Offset>& offsets)
+{
+    for (const auto& [proc, offset, slotIndex] : offsets)
+    {
+        proc->setForwardingParameterSlotIndex (slotIndex);
+        if (const auto oldOffset = getForwardingOffset (*proc); oldOffset >= 0 && oldOffset != offset)
+            clearParameterRange (oldOffset, oldOffset + proc->getParameters().size());
+    }
+
+    for (const auto& [proc, offset, slotIndex] : offsets)
+    {
+        const auto& procParams = proc->getParameters();
+        if (offset < 0 || offset + procParams.size() > (int) forwardedParams.size() || getForwardingOffset (*proc) == offset)
+            continue;
+
+        setParameterRange (offset,
+                           offset + procParams.size(),
+                           [p = proc, start = offset] (int index) -> chowdsp::ParameterForwardingInfo
+                           {
+                               auto* param = dynamic_cast<RangedAudioParameter*> (p->getParameters()[index - start]);
+                               return { param, p->getName() + ": " + param->name };
+                           });
+    }
+
+    for (int i = 0; i < numParamSlots; ++i)
+        paramSlotUsed[i] = std::any_of (forwardedParams.begin() + i * maxParameterCount,
+                                        forwardedParams.begin() + (i + 1) * maxParameterCount,
+                                        [] (const auto* param)
+                                        { return param->getParam() != nullptr; });
+}
+#endif
 
 void ParamForwardManager::setUsingLegacyMode (bool useLegacy)
 {

@@ -9,8 +9,8 @@ public:
 
     static void showErrorMessage (const String& title, const String& message, const String& buttonText, Component* comp);
 
-    /** Returns true if the answer is yes */
-    static bool showYesNoBox (const String& title, const String& message, Component* comp);
+    /** Calls the action if the answer is yes */
+    static void showYesNoBox (const String& title, const String& message, Component* comp, std::function<void()>&& yesAction);
 
     static void showCustomMessage (const String& title,
                                    const String& message,
@@ -23,7 +23,7 @@ public:
     static void showCrashLogView (File logFile, Component* comp);
 
     void setParameters (const String& title, const String& message, const String& buttonText);
-    void setParametersYesNo (const String& title, const String& message);
+    void setParametersYesNo (const String& title, const String& message, std::function<void()>&& yesAction);
     void setParametersCustom (const String& title,
                               const String& message,
                               const String& button1Text,
@@ -42,7 +42,6 @@ private:
     TextButton noButton { "NO" };
     TextButton custom1Button { "" };
     TextButton custom2Button { "" };
-    int result = -1;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ErrorMessageView)
 };

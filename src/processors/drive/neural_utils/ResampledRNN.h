@@ -1,5 +1,6 @@
 #pragma once
 
+#include "RNNResampler.h"
 #include <pch.h>
 
 template <int hiddenSize, template <typename, int, int, RTNeural::SampleRateCorrectionMode, typename> typename RecurrentLayerType = RTNeural::LSTMLayerT>
@@ -55,7 +56,7 @@ private:
     RTNeural::ModelT<float, 1, 1, RecurrentLayerTypeComplete, DenseLayerType> model;
 
     using ResamplerType = chowdsp::ResamplingTypes::LanczosResampler<8192, 8>;
-    chowdsp::ResampledProcess<ResamplerType> resampler;
+    RNNResampler<ResamplerType> resampler;
     bool needsResampling = true;
     double targetSampleRate = 48000.0;
 

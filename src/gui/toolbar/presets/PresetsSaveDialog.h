@@ -8,6 +8,7 @@ struct PresetSaveInfo
     const String category;
     bool isPublic;
     const String presetID;
+    const File fileToReplace {};
 };
 
 class PresetsSaveDialog : public Component

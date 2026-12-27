@@ -183,7 +183,7 @@ void ProcessorEditor::paint (Graphics& g)
 
     g.setColour (contrastColour);
     g.setFont (Font ((float) fontHeight).boldened());
-    g.drawFittedText (proc.getName(), 5, 0, jmax (getWidth() - 50, 100), nameHeight, Justification::centredLeft, 1);
+    g.drawFittedText (proc.getName(), 5, 0, jmax (getWidth() - 3 * proportionOfWidth (0.1f) - 5, 100), nameHeight, Justification::centredLeft, 1);
 }
 
 void ProcessorEditor::resized()

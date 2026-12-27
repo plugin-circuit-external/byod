@@ -21,8 +21,11 @@ const String mixTag = "mix";
 const String gainTag = "gain";
 } // namespace LofiIRTags
 
-LofiIrs::LofiIrs (UndoManager* um) : BaseProcessor ("LoFi IRs", createParameterLayout(), um),
+LofiIrs::LofiIrs (UndoManager* um) : BaseProcessor ("LoFi IRs", createParameterLayout(), um)
+#if ! JUCE_WASM
+                                     ,
                                      convolution (getSharedConvolutionMessageQueue())
+#endif
 {
     for (const auto& irName : LofiIRTags::irNames)
     {
@@ -70,7 +73,23 @@ void LofiIrs::parameterChanged (const String& parameterID, float newValue)
     if (parameterID != LofiIRTags::irTag)
         return;
 
-    auto irIdx = (int) newValue;
+#if BYOD_HEADLESS // may be the audio thread
+    irParamChanged = true;
+#else
+    loadIR ((int) newValue);
+#endif
+}
+
+#if JUCE_WASM
+void LofiIrs::updateOnMainThread()
+{
+    if (irParamChanged.exchange (false))
+        loadIR ((int) vts.getRawParameterValue (LofiIRTags::irTag)->load());
+}
+#endif
+
+void LofiIrs::loadIR (int irIdx)
+{
     auto& irData = irMap[LofiIRTags::irNames[irIdx]];
     convolution.loadImpulseResponse (irData.first, irData.second, dsp::Convolution::Stereo::yes, dsp::Convolution::Trim::yes, 0);
 }
@@ -79,7 +98,7 @@ void LofiIrs::prepare (double sampleRate, int samplesPerBlock)
 {
     dsp::ProcessSpec spec { sampleRate, (uint32) samplesPerBlock, 2 };
     convolution.prepare (spec);
-    parameterChanged (LofiIRTags::irTag, vts.getRawParameterValue (LofiIRTags::irTag)->load());
+    loadIR ((int) vts.getRawParameterValue (LofiIRTags::irTag)->load());
 
     gain.prepare (spec);
     gain.setRampDurationSeconds (0.01);

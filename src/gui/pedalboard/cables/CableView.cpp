@@ -187,15 +187,21 @@ void CableView::processorBeingRemoved (const BaseProcessor* proc)
 //================================================================
 CableView::PathGeneratorTask::PathGeneratorTask (CableView& cv) : cableView (cv)
 {
+#if JUCE_WASM
+    startTimer (18);
+#else
     sharedTimeSliceThread->addTimeSliceClient (this);
 
     if (! sharedTimeSliceThread->isThreadRunning())
         sharedTimeSliceThread->startThread();
+#endif
 }
 
 CableView::PathGeneratorTask::~PathGeneratorTask()
 {
+#if ! JUCE_WASM
     sharedTimeSliceThread->removeTimeSliceClient (this);
+#endif
 }
 
 void CableView::updateCablePositions()

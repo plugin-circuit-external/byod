@@ -122,7 +122,7 @@ void RNNAccelerated<inputSize, hiddenSize, RecurrentLayerType, SRCMode>::process
         for (size_t n = 0; n < buffer.size(); ++n)
         {
             input_vec[0] = buffer[n];
-            input_vec[1] = condition[n];
+            input_vec[1] = condition[n * condition.size() / buffer.size()]; // the buffer may be resampled
             buffer[n] += internal->model.forward (input_vec);
         }
     }
@@ -131,7 +131,7 @@ void RNNAccelerated<inputSize, hiddenSize, RecurrentLayerType, SRCMode>::process
         for (size_t n = 0; n < buffer.size(); ++n)
         {
             input_vec[0] = buffer[n];
-            input_vec[1] = condition[n];
+            input_vec[1] = condition[n * condition.size() / buffer.size()]; // the buffer may be resampled
             buffer[n] = internal->model.forward (input_vec);
         }
     }

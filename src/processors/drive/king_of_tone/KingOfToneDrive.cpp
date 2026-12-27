@@ -157,7 +157,7 @@ KingOfToneDrive::KingOfToneDrive (UndoManager* um) : BaseProcessor ("Tone King",
         "C3",
         [this] (const netlist::CircuitQuantity& self)
         {
-            components.R4 = self.value.load();
+            components.C3 = self.value.load();
             const auto inputFilterFreq = 1.0f / (MathConstants<float>::twoPi * components.C3 * components.R4);
             for (auto& filt : inputFilter)
                 filt.calcCoefs (inputFilterFreq, fs);

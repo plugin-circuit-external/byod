@@ -98,7 +98,7 @@ RONN::RONN (UndoManager* um) : BaseProcessor ("RONN", createParameterLayout(), u
 {
     chowdsp::ParamUtils::loadParameterPointer (inGainDbParam, vts, "gain_db");
     vts.addParameterListener ("seed", this);
-    parameterChanged ("seed", vts.getRawParameterValue ("seed")->load());
+    loadSeed ((int) vts.getRawParameterValue ("seed")->load());
 
     uiOptions.backgroundColour = Colours::indianred;
     uiOptions.powerColour = Colours::cyan;
@@ -126,7 +126,23 @@ void RONN::parameterChanged (const String& parameterID, float newValue)
     if (parameterID != "seed")
         return;
 
-    auto seedIdx = int (newValue);
+#if BYOD_HEADLESS // may be the audio thread
+    seedChanged = true;
+#else
+    loadSeed ((int) newValue);
+#endif
+}
+
+#if JUCE_WASM
+void RONN::updateOnMainThread()
+{
+    if (seedChanged.exchange (false))
+        loadSeed ((int) vts.getRawParameterValue ("seed")->load());
+}
+#endif
+
+void RONN::loadSeed (int seedIdx)
+{
     reloadModel (RONNRandom::randomSeeds[seedIdx]);
     needsPrebuffering = true;
 }
@@ -186,6 +202,10 @@ void RONN::reloadModel (int randomSeed)
 
 void RONN::prepare (double sampleRate, int samplesPerBlock)
 {
+#if JUCE_WASM
+    updateOnMainThread();
+#endif
+
     dsp::ProcessSpec spec { sampleRate, static_cast<uint32> (samplesPerBlock), 2 };
     inputGain.prepare (spec);
     inputGain.setRampDurationSeconds (0.05);
@@ -206,7 +226,8 @@ void RONN::doPrebuffering()
     needsPrebuffering = false;
 
     // pre-buffering
-    AudioBuffer<float> buffer (2, maxBlockSize);
+    auto& buffer = prebuffer;
+    buffer.setSize (2, maxBlockSize, false, false, true); // the audio thread comes here too
     for (int i = 0; i < 100000; i += maxBlockSize)
     {
         buffer.clear();

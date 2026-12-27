@@ -25,6 +25,14 @@ public:
 
     auto& getOversampling() { return oversampling; }
 
+#if JUCE_WASM
+    /** True if the oversampling parameters have changed since the last call of updateOversampling() or prepare() */
+    bool needsOversamplingUpdate() const noexcept { return osParams[0]->load() != osValues[0] || osParams[1]->load() != osValues[1]; }
+
+    /** Main thread, while no audio is processed */
+    void updateOversampling();
+#endif
+
 private:
     bool processChannelInputs (const AudioBuffer<float>& buffer);
     void processChannelOutputs (AudioBuffer<float>& buffer, int numChannelsProcessed) const;
@@ -32,6 +40,11 @@ private:
     const std::function<void (int)> latencyChangedCallbackFunc;
 
     chowdsp::VariableOversampling<float> oversampling;
+
+#if JUCE_WASM
+    std::atomic<float>* osParams[2] {};
+    std::atomic<float> osValues[2] {};
+#endif
 
     std::atomic<float>* monoModeParam = nullptr;
     AudioBuffer<float> ioBuffer;

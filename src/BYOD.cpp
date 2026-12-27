@@ -11,19 +11,23 @@ const String logFileNameRoot = "BYOD_Log_";
 } // namespace BYODPaths
 
 BYOD::BYOD() : chowdsp::PluginBase<BYOD> (&undoManager),
+#if ! JUCE_WASM
                logger ({
                            .logFileSubDir = BYODPaths::logFileSubDir,
                            .logFileNameRoot = BYODPaths::logFileNameRoot,
                        },
                        [this] (const File& logFile)
                        { crashLogFile.emplace (logFile); }),
+#endif
                procStore (&undoManager)
 {
 #if PERFETTO
     MelatoninPerfetto::get().beginSession();
 #endif
 
+#if ! JUCE_WASM
     Logger::writeToLog (chowdsp::PluginDiagnosticInfo::getDiagnosticsString (*this));
+#endif
 
     pluginSettings->initialise (BYODPaths::settingsFilePath);
     procs = std::make_unique<ProcessorChain> (procStore, vts, presetManager, paramForwarder, [&] (int l)
@@ -78,12 +82,30 @@ void BYOD::processBlock (AudioBuffer<float>& buffer, MidiBuffer& midi)
     //get playhead
     procs->getPlayheadHelper().process (getPlayHead(), buffer.getNumSamples());
 
+#if JUCE_WASM
+    // one broken sample must not ring in the delays and reverbs for minutes: +40 dBFS are enough
+    for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+        for (int n = 0; n < buffer.getNumSamples(); ++n)
+            if (auto& x = buffer.getWritePointer (ch)[n]; ! (std::abs (x) <= 100.0f))
+                x = std::isfinite (x) ? std::copysign (100.0f, x) : 0.0f;
+#endif
+
     // push samples into bypass delay
     bypassScratchBuffer.makeCopyOf (buffer, true);
     processBypassDelay (bypassScratchBuffer);
 
     // real processing here!
     procs->processAudio (buffer, midi);
+
+#if JUCE_WASM
+    // The filters and delays of the modules keep a NaN or an infinity for ever
+    auto isFinite = true;
+    for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+        for (int n = 0; n < buffer.getNumSamples(); ++n)
+            isFinite = isFinite && std::isfinite (buffer.getReadPointer (ch)[n]);
+    if (! isFinite)
+        procs->reinitialise();
+#endif
 
     if (! chowdsp::BufferMath::sanitizeBuffer<AudioBuffer<float>, float> (buffer))
         procs->reset();
@@ -110,6 +132,9 @@ void BYOD::updateSampleLatency (int latencySamples)
 
 AudioProcessorEditor* BYOD::createEditor()
 {
+#if BYOD_HEADLESS
+    return nullptr;
+#else
     if (openGLHelper == nullptr)
         openGLHelper = std::make_unique<chowdsp::OpenGLHelper>();
 
@@ -117,13 +142,16 @@ AudioProcessorEditor* BYOD::createEditor()
     stateManager->getUIState().attachToComponent (*editor);
     openGLHelper->setComponent (editor);
 
+#if ! JUCE_WASM
     if (crashLogFile.has_value())
     {
         ErrorMessageView::showCrashLogView (*crashLogFile, editor);
         crashLogFile.reset();
     }
+#endif
 
     return editor;
+#endif
 }
 
 void BYOD::getStateInformation (MemoryBlock& destData)
@@ -134,6 +162,9 @@ void BYOD::getStateInformation (MemoryBlock& destData)
 void BYOD::setStateInformation (const void* data, int sizeInBytes)
 {
     stateManager->loadState (getXmlFromBinary (data, sizeInBytes).get(), *paramForwarder);
+#if JUCE_WASM
+    ++numStatesLoaded;
+#endif
 
     if (wrapperType == WrapperType::wrapperType_AudioUnitv3)
     {

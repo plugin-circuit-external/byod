@@ -63,7 +63,7 @@ Font ProcessorLNF::getComboBoxFont (ComboBox& box)
     const auto textWidth = box.getWidth() - 4;
     auto font = Font ((float) box.getHeight() * 0.5f);
 
-    while (font.getStringWidth (box.getText()) > textWidth)
+    while (GlyphArrangement::getStringWidthInt (font, box.getText()) > textWidth)
         font = Font (font.getHeight() - 0.5f);
 
     return font;
@@ -141,7 +141,7 @@ Font ProcessorLNF::getLabelFont (Label& label)
     const auto textWidth = label.getWidth() - 2;
     auto font = Font ((float) label.getHeight() * 0.8f);
 
-    while (font.getStringWidth (label.getText()) > textWidth)
+    while (GlyphArrangement::getStringWidthInt (font, label.getText()) > textWidth)
         font = Font (font.getHeight() - 0.5f);
 
     return font;
@@ -161,7 +161,7 @@ void ProcessorLNF::drawLabel (Graphics& g, Label& label)
 
         auto textArea = getLabelBorderSize (label).subtractedFrom (label.getLocalBounds());
 
-        g.drawFittedText (label.getText(), textArea, label.getJustificationType(), jmax (1, (int) ((float) textArea.getHeight() / font.getHeight())), label.getMinimumHorizontalScale());
+        g.drawFittedText (label.getText(), textArea, label.getJustificationType(), jmax (1, (int) ((float) textArea.getHeight() / font.getHeight())), jmin (0.6f, label.getMinimumHorizontalScale()));
 
         g.setColour (label.findColour (Label::outlineColourId).withMultipliedAlpha (alpha));
     }
@@ -183,7 +183,7 @@ std::unique_ptr<ModulatableSlider> ProcessorLNF::createSlider (const chowdsp::Fl
 int BottomBarLNF::getNameWidth (int height, const String& text)
 {
     Font f = getFontForSliderHeight (height);
-    return f.getStringWidth (text);
+    return GlyphArrangement::getStringWidthInt (f, text);
 }
 
 Font BottomBarLNF::getFontForSliderHeight (int height)

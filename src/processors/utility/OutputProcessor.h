@@ -19,6 +19,19 @@ public:
 
     bool getCustomComponents (OwnedArray<Component>& customComps, chowdsp::HostContextProvider&) override;
 
+#if JUCE_WASM
+    void writeDisplay (OutputStream& out) override
+    {
+        for (const auto& level : rmsLevels)
+            out.writeFloat (level);
+    }
+    void readDisplay (InputStream& in) override
+    {
+        for (auto& level : rmsLevels)
+            level = in.readFloat();
+    }
+#endif
+
 private:
     LevelMeterComponent::LevelDataType rmsLevels {};
 

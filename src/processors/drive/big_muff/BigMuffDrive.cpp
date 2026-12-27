@@ -91,7 +91,8 @@ void BigMuffDrive::prepare (double sampleRate, int samplesPerBlock)
 
 void BigMuffDrive::doPrebuffering()
 {
-    AudioBuffer<float> buffer (2, maxBlockSize);
+    auto& buffer = prebuffer;
+    buffer.setSize (2, maxBlockSize, false, false, true); // the audio thread comes here too
     for (int i = 0; i < 10000; i += maxBlockSize)
     {
         buffer.clear();
