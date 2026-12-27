@@ -106,7 +106,7 @@ notice = ["modules/chowdsp_utils/modules/common/chowdsp_reflection/third_party/p
 
 [[component]]
 name = "types_list"
-license = "BSD-3-Clause"
+license = "MIT"
 url = "https://github.com/jatinchowdhury18/types_list"
 paths = ["modules/chowdsp_utils/modules/common/chowdsp_core/third_party/types_list"]
 notice = ["modules/chowdsp_utils/modules/common/chowdsp_core/third_party/types_list/LICENSE"]
