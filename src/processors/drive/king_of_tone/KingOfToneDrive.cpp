@@ -6,35 +6,37 @@ namespace ToneKingCoeffs
 template <typename FilterType>
 void calcDriveAmpCoefs (FilterType& filter, float driveParam, float fs, const KingOfToneDrive::Components& components)
 {
-    const auto Rd = components.R6 + components.Rp * std::pow (driveParam, 1.5f);
+    const double R7 = components.R7, R8 = components.R8;
+    const double C4 = components.C4, C5 = components.C5, C6 = components.C6;
+    const double Rd = components.R6 + components.Rp * std::pow (driveParam, 1.5f);
 
-    const auto R1_b2 = components.C5 * components.C6 * components.R7 * components.R8;
-    const auto R1_b1 = components.C5 * components.R7 + components.C6 * components.R8;
-    const auto R1_b0 = 1.0f;
-    const auto R1_a2 = components.C5 * components.C6 * (components.R7 + components.R8);
-    const auto R1_a1 = 0.0f;
-    const auto R1_a0 = components.C5 + components.C6;
+    const auto R1_b2 = C5 * C6 * R7 * R8;
+    const auto R1_b1 = C5 * R7 + C6 * R8;
+    const auto R1_b0 = 1.0;
+    const auto R1_a2 = C5 * C6 * (R7 + R8);
+    const auto R1_a1 = 0.0;
+    const auto R1_a0 = C5 + C6;
 
     const auto R2_b0 = Rd;
-    const auto R2_a1 = components.C4 * Rd;
-    constexpr auto R2_a0 = 1.0f;
+    const auto R2_a1 = C4 * Rd;
+    constexpr auto R2_a0 = 1.0;
 
-    float a_s[4] {};
+    double a_s[4] {};
     a_s[0] = R1_b2 * R2_a1;
     a_s[1] = R1_b1 * R2_a1 + R1_b2 * R2_a0;
     a_s[2] = R1_b0 * R2_a1 + R1_b1 * R2_a0;
     a_s[3] = R1_b0 * R2_a0;
 
-    float b_s[4] {};
+    double b_s[4] {};
     b_s[0] = a_s[0];
     b_s[1] = a_s[1] + R1_a2 * R2_b0;
     b_s[2] = a_s[2] + R1_a1 * R2_b0;
     b_s[3] = a_s[3] + R1_a0 * R2_b0;
 
     using namespace chowdsp::ConformalMaps;
-    float b_z[4] {};
-    float a_z[4] {};
-    Transform<float, 3>::bilinear (b_z, a_z, b_s, a_s, computeKValue (4000.0f, fs));
+    double b_z[4] {};
+    double a_z[4] {};
+    Transform<double, 3>::bilinear (b_z, a_z, b_s, a_s, computeKValue (4000.0, fs));
     filter.setCoefs (b_z, a_z);
 }
 
@@ -296,14 +298,15 @@ void KingOfToneDrive::processAudio (AudioBuffer<float>& buffer)
         if (! driveParamSmooth[ch].isSmoothing())
         {
             ToneKingCoeffs::calcDriveAmpCoefs (driveAmp[ch], driveParamSmooth[ch].getNextValue(), fs, components);
-            driveAmp[ch].processBlock (x, numSamples);
+            for (int n = 0; n < numSamples; ++n)
+                x[n] = (float) driveAmp[ch].processSample ((double) x[n]);
         }
         else
         {
             for (int n = 0; n < numSamples; ++n)
             {
                 ToneKingCoeffs::calcDriveAmpCoefs (driveAmp[ch], driveParamSmooth[ch].getNextValue(), fs, components);
-                x[n] = driveAmp[ch].processSample (x[n]);
+                x[n] = (float) driveAmp[ch].processSample ((double) x[n]);
             }
         }
 

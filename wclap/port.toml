@@ -1,5 +1,5 @@
 title = "BYOD"
-description = "Build-your-own distortion: modelled pedals, neural amplifiers, filters, modulation and tools on a board, connected by cables"
+description = "Build-your-own distortion: modelled pedals, neural amplifiers, filters, modulation and tools on a board, connected by cables. The impulse responses of guitar cabinets and lo-fi speakers are calculated ones, made for this port. King Of Tone keeps its settings after loading, so old sessions with it are louder than in the original"
 authors = ["Jatin Chowdhury", "Kai Mikkelsen", "Butch Warns"]
 license = "GPL-3.0-only"
 homepage = "https://chowdsp.com"
@@ -7,7 +7,7 @@ homepage = "https://chowdsp.com"
 [upstream]
 repository = "https://github.com/Chowdhury-DSP/BYOD"
 commit = "3562e3cd4dc569d526aa4610da7a17f79ab5211f"
-changes = "Built for WebAssembly, with the editor as a separate web module. Without the preset server and OpenGL. Neural modules no longer drop out when they are resampled."
+changes = "Built for WebAssembly, with the editor as a separate web module. Without the preset server and OpenGL. Neural modules no longer drop out when they are resampled. All 14 recorded impulse responses are replaced by calculated ones with other names, as nobody says who recorded them."
 
 # chowdsp_utils has a licence for each module, named in the module's header
 [[component]]
@@ -206,21 +206,30 @@ paths = ["res/ui_assets/LeftArrow.svg", "res/ui_assets/RightArrow.svg", "res/ui_
 notice = ["wclap/licenses/GPL-3.0.txt"]
 
 [[component]]
-name = "GuitarML's tone library: two models"
+name = "GuitarML's models of two amplifiers and a pedal"
 kind = "samples"
 license = "GPL-3.0-only"
-url = "https://github.com/GuitarML/ToneLibrary"
+url = "https://github.com/Chowdhury-DSP/BYOD/issues/208"
+note = "made by GuitarML and given to BYOD in this issue"
 copyright = ["Keith Bloemer"]
-paths = ["res/guitar_ml_models/BluesJrAmp_VolKnob.json", "res/guitar_ml_models/TS9_DriveKnob.json"]
+paths = ["res/guitar_ml_models/BluesJrAmp_VolKnob.json", "res/guitar_ml_models/TS9_DriveKnob.json", "res/guitar_ml_models/MesaRecMini_ModernChannel_GainKnob.json"]
 notice = ["wclap/licenses/GPL-3.0.txt"]
 
 [[component]]
-name = "BYOD's impulse responses and models"
+name = "BYOD's neural models"
 kind = "samples"
 license = "GPL-3.0-only"
 copyright = ["Jatin Chowdhury and the authors of BYOD"]
 note = "part of the plugin"
-paths = ["res/amp_irs", "res/lofi_irs", "res/guitar_ml_models"]
+paths = ["res/guitar_ml_models"]
+notice = ["wclap/licenses/GPL-3.0.txt"]
+
+[[component]]
+name = "Calculated impulse responses"
+kind = "samples"
+license = "GPL-3.0-only"
+note = "made for this port from plain filters by wclap/irs/make_irs.py, no recordings"
+paths = ["res/amp_irs", "res/lofi_irs"]
 notice = ["wclap/licenses/GPL-3.0.txt"]
 
 [[component]]

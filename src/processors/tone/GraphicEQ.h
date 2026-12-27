@@ -18,7 +18,7 @@ private:
     chowdsp::FloatParameter* gainDBParams[nBands] { nullptr };
 
     static constexpr std::array<float, nBands> bandFreqs { 100.0f, 220.0f, 500.0f, 1000.0f, 2200.0f, 5000.0f };
-    std::array<chowdsp::PeakingFilter<float>, nBands> filter[2];
+    std::array<chowdsp::PeakingFilter<double>, nBands> filter[2]; // in float it is unstable at 192 kHz with 16x oversampling
 
     std::array<SmoothedValue<float, ValueSmoothingTypes::Linear>, nBands> gainDBSmooth[2];
 

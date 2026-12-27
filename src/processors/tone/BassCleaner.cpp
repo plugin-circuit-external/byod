@@ -80,7 +80,7 @@ void BassCleaner::processAudio (AudioBuffer<float>& buffer)
             for (int n = 0; n < buffer.getNumSamples(); ++n)
             {
                 calcCoefs (Rv1.getNextValue());
-                x[0][n] = iir[0].processSample (x[0][n]);
+                x[0][n] = (float) iir[0].processSample (x[0][n]);
             }
         }
         else if (numChannels == 2)
@@ -88,8 +88,8 @@ void BassCleaner::processAudio (AudioBuffer<float>& buffer)
             for (int n = 0; n < buffer.getNumSamples(); ++n)
             {
                 calcCoefs (Rv1.getNextValue());
-                x[0][n] = iir[0].processSample (x[0][n]);
-                x[1][n] = iir[1].processSample (x[1][n]);
+                x[0][n] = (float) iir[0].processSample (x[0][n]);
+                x[1][n] = (float) iir[1].processSample (x[1][n]);
             }
         }
     }
@@ -99,7 +99,7 @@ void BassCleaner::processAudio (AudioBuffer<float>& buffer)
         for (int ch = 0; ch < numChannels; ++ch)
         {
             for (int n = 0; n < buffer.getNumSamples(); ++n)
-                x[ch][n] = iir[ch].processSample (x[ch][n]);
+                x[ch][n] = (float) iir[ch].processSample (x[ch][n]);
         }
     }
 }

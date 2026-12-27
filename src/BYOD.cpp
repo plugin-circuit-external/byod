@@ -86,8 +86,8 @@ void BYOD::processBlock (AudioBuffer<float>& buffer, MidiBuffer& midi)
     // one broken sample must not ring in the delays and reverbs for minutes: +40 dBFS are enough
     for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
         for (int n = 0; n < buffer.getNumSamples(); ++n)
-            if (auto& x = buffer.getWritePointer (ch)[n]; ! (std::abs (x) <= 100.0f))
-                x = std::isfinite (x) ? std::copysign (100.0f, x) : 0.0f;
+            if (auto& x = buffer.getWritePointer (ch)[n]; ! (std::abs (x) < 100.0f))
+                x = std::isfinite (x) ? std::copysign (std::nextafter (100.0f, 0.0f), x) : 0.0f;
 #endif
 
     // push samples into bypass delay
@@ -109,6 +109,13 @@ void BYOD::processBlock (AudioBuffer<float>& buffer, MidiBuffer& midi)
 
     if (! chowdsp::BufferMath::sanitizeBuffer<AudioBuffer<float>, float> (buffer))
         procs->reset();
+
+#if JUCE_WASM
+    // Hosts take samples from 100 on for a fault and mute them
+    const auto limit = std::nextafter (100.0f, 0.0f);
+    for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+        juce::FloatVectorOperations::clip (buffer.getWritePointer (ch), buffer.getReadPointer (ch), -limit, limit, buffer.getNumSamples());
+#endif
 }
 
 void BYOD::processBlockBypassed (AudioBuffer<float>& buffer, MidiBuffer&)

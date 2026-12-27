@@ -2,6 +2,8 @@
 
 #include <pch.h>
 
+// The filters compute in double: in float they are wrong or unstable at high sample rates with oversampling.
+
 namespace Phase90Filters
 {
 namespace detail
@@ -13,25 +15,25 @@ namespace detail
 } // namespace detail
 
 template <bool withFeedback = false>
-struct Phase90_1Stage : chowdsp::IIRFilter<1>
+struct Phase90_1Stage : chowdsp::IIRFilter<1, double>
 {
     void prepare (float sampleRate)
     {
         fs = sampleRate;
-        K = chowdsp::ConformalMaps::computeKValueAngular (1.0f / (C1 * R6), fs);
+        K = chowdsp::ConformalMaps::computeKValueAngular (1.0 / ((double) C1 * R6), (double) fs);
         reset();
     }
 
     void setResistor (float newR6)
     {
         R6 = newR6;
-        K = chowdsp::ConformalMaps::computeKValueAngular (1.0f / (C1 * R6), fs);
+        K = chowdsp::ConformalMaps::computeKValueAngular (1.0 / ((double) C1 * R6), (double) fs);
     }
 
     void setCapacitor (float newC1)
     {
         C1 = newC1;
-        K = chowdsp::ConformalMaps::computeKValueAngular (1.0f / (C1 * R6), fs);
+        K = chowdsp::ConformalMaps::computeKValueAngular (1.0 / ((double) C1 * R6), (double) fs);
     }
 
     void processStage (const float* input,
@@ -43,44 +45,44 @@ struct Phase90_1Stage : chowdsp::IIRFilter<1>
         chowdsp::ScopedValue z1 { z[0][1] };
         for (int n = 0; n < numSamples; ++n)
         {
-            const auto k = C1 * R6 * modulation01[n];
-            chowdsp::ConformalMaps::Transform<float, 1>::bilinear (b, a, { k, -1.0f }, { k, 1.0f }, K);
+            const auto k = (double) C1 * R6 * modulation01[n];
+            chowdsp::ConformalMaps::Transform<double, 1>::bilinear (b, a, { k, -1.0f }, { k, 1.0f }, K);
 
             if constexpr (withFeedback)
-                chowdsp::LinearTransforms::transformFeedback<1> (b, a, feedback[n]);
+                chowdsp::LinearTransforms::transformFeedback<1> (b, a, (double) feedback[n]);
 
-            output[n] = processSample1stOrder (input[n], z1.get());
+            output[n] = (float) processSample1stOrder (input[n], z1.get());
             output[n] = detail::fastSigmoid (output[n]);
         }
     }
 
 private:
     float fs = 48000.0f;
-    float K = 1.0f;
+    double K = 1.0;
     float C1 = 47.0e-9f;
     float R6 = 24.0e3f;
 };
 
 template <bool withFeedback = false>
-struct Phase90_2Stage : chowdsp::IIRFilter<2>
+struct Phase90_2Stage : chowdsp::IIRFilter<2, double>
 {
     void prepare (float sampleRate)
     {
         fs = sampleRate;
-        K = chowdsp::ConformalMaps::computeKValueAngular (1.0f / (C1 * R6), fs);
+        K = chowdsp::ConformalMaps::computeKValueAngular (1.0 / ((double) C1 * R6), (double) fs);
         reset();
     }
 
     void setResistor (float newR6)
     {
         R6 = newR6;
-        K = chowdsp::ConformalMaps::computeKValueAngular (1.0f / (C1 * R6), fs);
+        K = chowdsp::ConformalMaps::computeKValueAngular (1.0 / ((double) C1 * R6), (double) fs);
     }
 
     void setCapacitor (float newC1)
     {
         C1 = newC1;
-        K = chowdsp::ConformalMaps::computeKValueAngular (1.0f / (C1 * R6), fs);
+        K = chowdsp::ConformalMaps::computeKValueAngular (1.0 / ((double) C1 * R6), (double) fs);
     }
 
     void processStage (const float* input,
@@ -93,44 +95,44 @@ struct Phase90_2Stage : chowdsp::IIRFilter<2>
         chowdsp::ScopedValue z2 { z[0][2] };
         for (int n = 0; n < numSamples; ++n)
         {
-            const auto k = C1 * R6 * modulation01[n];
-            chowdsp::ConformalMaps::Transform<float, 2>::bilinear (b, a, { k * k, -2 * k, 1.0f }, { k * k, 2 * k, 1.0f }, K);
+            const auto k = (double) C1 * R6 * modulation01[n];
+            chowdsp::ConformalMaps::Transform<double, 2>::bilinear (b, a, { k * k, -2 * k, 1.0f }, { k * k, 2 * k, 1.0f }, K);
 
             if constexpr (withFeedback)
-                chowdsp::LinearTransforms::transformFeedback<2> (b, a, feedback[n]);
+                chowdsp::LinearTransforms::transformFeedback<2> (b, a, (double) feedback[n]);
 
-            output[n] = processSample2ndOrder (input[n], z1.get(), z2.get());
+            output[n] = (float) processSample2ndOrder (input[n], z1.get(), z2.get());
             output[n] = detail::fastSigmoid (output[n]);
         }
     }
 
 private:
     float fs = 48000.0f;
-    float K = 1.0f;
+    double K = 1.0;
     float C1 = 47.0e-9f;
     float R6 = 24.0e3f;
 };
 
 template <bool withFeedback = false>
-struct Phase90_3Stage : chowdsp::IIRFilter<3>
+struct Phase90_3Stage : chowdsp::IIRFilter<3, double>
 {
     void prepare (float sampleRate)
     {
         fs = sampleRate;
-        K = chowdsp::ConformalMaps::computeKValueAngular (1.0f / (C1 * R6), fs);
+        K = chowdsp::ConformalMaps::computeKValueAngular (1.0 / ((double) C1 * R6), (double) fs);
         reset();
     }
 
     void setResistor (float newR6)
     {
         R6 = newR6;
-        K = chowdsp::ConformalMaps::computeKValueAngular (1.0f / (C1 * R6), fs);
+        K = chowdsp::ConformalMaps::computeKValueAngular (1.0 / ((double) C1 * R6), (double) fs);
     }
 
     void setCapacitor (float newC1)
     {
         C1 = newC1;
-        K = chowdsp::ConformalMaps::computeKValueAngular (1.0f / (C1 * R6), fs);
+        K = chowdsp::ConformalMaps::computeKValueAngular (1.0 / ((double) C1 * R6), (double) fs);
     }
 
     void processStage (const float* input,
@@ -141,24 +143,24 @@ struct Phase90_3Stage : chowdsp::IIRFilter<3>
     {
         for (int n = 0; n < numSamples; ++n)
         {
-            const auto k = C1 * R6 * modulation01[n];
-            chowdsp::ConformalMaps::Transform<float, 3>::bilinear (b,
+            const auto k = (double) C1 * R6 * modulation01[n];
+            chowdsp::ConformalMaps::Transform<double, 3>::bilinear (b,
                                                                    a,
                                                                    { k * k * k, -3 * k * k, 3 * k, -1.0f },
                                                                    { k * k * k, +3 * k * k, 3 * k, +1.0f },
                                                                    K);
 
             if constexpr (withFeedback)
-                chowdsp::LinearTransforms::transformFeedback<3> (b, a, feedback[n]);
+                chowdsp::LinearTransforms::transformFeedback<3> (b, a, (double) feedback[n]);
 
-            output[n] = processSample (input[n]);
+            output[n] = (float) processSample (input[n]);
             output[n] = detail::fastSigmoid (output[n]);
         }
     }
 
 private:
     float fs = 48000.0f;
-    float K = 1.0f;
+    double K = 1.0;
     float C1 = 47.0e-9f;
     float R6 = 24.0e3f;
 };

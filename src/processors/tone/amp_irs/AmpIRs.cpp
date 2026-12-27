@@ -27,7 +27,7 @@ AmpIRs::AmpIRs (UndoManager* um) : BaseProcessor ("Amp IRs", createParameterLayo
 
     uiOptions.backgroundColour = Colours::darkcyan.brighter (0.1f);
     uiOptions.powerColour = Colours::red.brighter (0.0f);
-    uiOptions.info.description = "A collection of impulse responses from guitar cabinets.";
+    uiOptions.info.description = "Calculated impulse responses of four imagined cabinets, or one of your own.";
     uiOptions.info.authors = StringArray { "Jatin Chowdhury" };
 }
 

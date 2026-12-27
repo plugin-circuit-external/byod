@@ -4,16 +4,16 @@
 namespace LofiIRTags
 {
 const StringArray irNames {
-    "Casio 1",
-    "Casio 2",
+    "Mini Keys 1",
+    "Mini Keys 2",
     "Cassette Speaker",
     "Toy Circuits",
     "Toy Mic",
     "Toy Speaker",
-    "Yamaha 1",
-    "Yamaha 2",
-    "Yamaha 3",
-    "Yamaha 4",
+    "Keyboard 1",
+    "Keyboard 2",
+    "Keyboard 3",
+    "Keyboard 4",
 };
 
 const String irTag = "ir";
@@ -43,7 +43,7 @@ LofiIrs::LofiIrs (UndoManager* um) : BaseProcessor ("LoFi IRs", createParameterL
 
     uiOptions.backgroundColour = Colours::darkgrey.brighter (0.15f);
     uiOptions.powerColour = Colours::red.darker (0.1f);
-    uiOptions.info.description = "A collection of impulse responses from vintage toys and keyboards.";
+    uiOptions.info.description = "Calculated impulse responses in the character of small speakers, toys and keyboards.";
     uiOptions.info.authors = StringArray { "Jatin Chowdhury" };
 }
 

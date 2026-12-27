@@ -16,15 +16,17 @@ public:
 private:
     inline void calcCoefs (float Rv1Val) noexcept
     {
-        float b_s[] { C3 * C4 * Rv1Val, C3 + C4, 0.0f };
-        float a_s[] { C3 * C4 * Rv1Val * R4, R4 * (C3 + C4) + C3 * Rv1Val, 1.0f };
+        // in float it is silent at 192 kHz with 16x oversampling
+        const double c3 = C3, c4 = C4, r4 = R4, rv1 = Rv1Val;
+        double b_s[] { c3 * c4 * rv1, c3 + c4, 0.0 };
+        double a_s[] { c3 * c4 * rv1 * r4, r4 * (c3 + c4) + c3 * rv1, 1.0 };
 
-        float b[3], a[3];
-        chowdsp::ConformalMaps::Transform<float, 2>::bilinear (b, a, b_s, a_s, 2.0f * fs);
+        double b[3], a[3];
+        chowdsp::ConformalMaps::Transform<double, 2>::bilinear (b, a, b_s, a_s, 2.0 * fs);
 
-        b[0] *= 3200.0f;
-        b[1] *= 3200.0f;
-        b[2] *= 3200.0f;
+        b[0] *= 3200.0;
+        b[1] *= 3200.0;
+        b[2] *= 3200.0;
 
         for (auto& filt : iir)
             filt.setCoefs (b, a);
@@ -40,7 +42,7 @@ private:
     float fs = 48000.0f;
     SmoothedValue<float, ValueSmoothingTypes::Linear> Rv1;
 
-    chowdsp::IIRFilter<2, float> iir[2];
+    chowdsp::IIRFilter<2, double> iir[2];
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BassCleaner)
 };

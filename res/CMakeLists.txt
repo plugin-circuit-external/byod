@@ -28,21 +28,21 @@ set(binary_data_files
     guitar_ml_models/centaur/centaur_75.json
     guitar_ml_models/centaur/centaur_100.json
 
-    "amp_irs/Fender.wav"
-    "amp_irs/Marshall.wav"
-    "amp_irs/Bogner.wav"
+    "amp_irs/Open Back.wav"
+    "amp_irs/Closed Back.wav"
+    "amp_irs/Dark Closed Back.wav"
     "amp_irs/Bass.wav"
 
-    "lofi_irs/Casio 1.wav"
-    "lofi_irs/Casio 2.wav"
+    "lofi_irs/Mini Keys 1.wav"
+    "lofi_irs/Mini Keys 2.wav"
     "lofi_irs/Cassette Speaker.wav"
     "lofi_irs/Toy Circuits.wav"
     "lofi_irs/Toy Mic.wav"
     "lofi_irs/Toy Speaker.wav"
-    "lofi_irs/Yamaha 1.wav"
-    "lofi_irs/Yamaha 2.wav"
-    "lofi_irs/Yamaha 3.wav"
-    "lofi_irs/Yamaha 4.wav"
+    "lofi_irs/Keyboard 1.wav"
+    "lofi_irs/Keyboard 2.wav"
+    "lofi_irs/Keyboard 3.wav"
+    "lofi_irs/Keyboard 4.wav"
 )
 
 file(GLOB PRESET_FILES presets/*.chowpreset)

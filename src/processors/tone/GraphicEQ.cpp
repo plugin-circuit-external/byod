@@ -72,16 +72,17 @@ void GraphicEQ::processAudio (AudioBuffer<float>& buffer)
                 {
                     auto curGainDB = gainDBSmooth[ch][i].getNextValue();
                     auto curQ = GraphicEQParams::calcQ (curGainDB);
-                    filter[ch][i].calcCoefsDB (bandFreqs[i], curQ, curGainDB, fs);
-                    x[n] = filter[ch][i].processSample (x[n]);
+                    filter[ch][i].calcCoefsDB ((double) bandFreqs[i], (double) curQ, (double) curGainDB, (double) fs);
+                    x[n] = (float) filter[ch][i].processSample (x[n]);
                 }
             }
             else
             {
                 auto curGainDB = gainDBSmooth[ch][i].getNextValue();
                 auto curQ = GraphicEQParams::calcQ (curGainDB);
-                filter[ch][i].calcCoefsDB (bandFreqs[i], curQ, curGainDB, fs);
-                filter[ch][i].processBlock (x, numSamples);
+                filter[ch][i].calcCoefsDB ((double) bandFreqs[i], (double) curQ, (double) curGainDB, (double) fs);
+                for (int n = 0; n < numSamples; ++n)
+                    x[n] = (float) filter[ch][i].processSample (x[n]);
             }
         }
     }

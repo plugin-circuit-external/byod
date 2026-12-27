@@ -74,9 +74,9 @@ private:
     AudioFormatManager audioFormatManager;
 
     inline static const StringArray irNames {
-        "Fender",
-        "Marshall",
-        "Bogner",
+        "Open Back",
+        "Closed Back",
+        "Dark Closed Back",
         "Bass",
         "Custom",
     };

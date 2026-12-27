@@ -44,7 +44,7 @@ private:
 
     float fs = 48000.0f;
     chowdsp::FirstOrderHPF<float> inputFilter[2];
-    chowdsp::IIRFilter<3, float> driveAmp[2];
+    chowdsp::IIRFilter<3, double> driveAmp[2]; // in float it is unstable from 3 MHz on: 192 kHz with 16x oversampling
     chowdsp::IIRFilter<1, float> overdriveStageBypass[2];
     KingOfToneOverdrive overdrive[2];
     KingOfToneClipper clipper[2];
