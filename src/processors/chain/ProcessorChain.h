@@ -38,6 +38,7 @@ public:
         needsReinitialising = true;
         samplesSinceStart = 0;
     }
+    void restart() noexcept { needsReinitialising = true; }
     bool needsMainThread() const noexcept { return isSilent() || processorNeedsMainThread; }
     void updateOnMainThread();
 #endif

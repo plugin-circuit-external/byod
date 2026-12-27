@@ -11,6 +11,8 @@ public:
 
     void prepare (double fs)
     {
+        R.reset();
+
         Vin_C1.prepare ((float) fs);
         Vin_C1.incident (-4.83726311f);
         Vin_C1.reflected();

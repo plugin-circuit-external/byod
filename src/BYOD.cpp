@@ -66,6 +66,15 @@ void BYOD::prepareToPlay (double sampleRate, int samplesPerBlock)
     bypassScratchBuffer.setSize (2, samplesPerBlock);
 }
 
+#if JUCE_WASM
+void BYOD::reset()
+{
+    // Many modules can only be cleared by preparing them, which allocates: the main thread does it, and nothing is heard until it has
+    procs->restart();
+    bypassDelay.reset();
+}
+#endif
+
 void BYOD::memoryWarningReceived()
 {
     const MessageManagerLock mml {};

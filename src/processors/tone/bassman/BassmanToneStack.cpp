@@ -5,6 +5,7 @@ void BassmanToneStack::prepare (double sr)
     Cap1.prepare ((float) sr);
     Cap2.prepare ((float) sr);
     Cap3.prepare ((float) sr);
+    R.reset();
 
     pot1Smooth.reset (sr, 0.005);
     pot2Smooth.reset (sr, 0.005);

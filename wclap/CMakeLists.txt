@@ -62,6 +62,38 @@ function(patched module file)
 endfunction()
 
 copied(common/chowdsp_core DataStructures/chowdsp_GraphicsHelpers.h)
+copied(dsp/chowdsp_filters LowerOrderFilters/chowdsp_IIRFilter.h)
+patched(dsp/chowdsp_filters LowerOrderFilters/chowdsp_IIRFilter.h # a restart must not leave the old sound, or a NaN, in the filters
+    "z.resize (numChannels);" "z.resize (numChannels);\n        reset();")
+set(WDF ../../chowdsp_wdf/include/chowdsp_wdf) # the same for the circuits: their last waves are part of what they remember
+copied(${WDF} wdft/wdft_base.h wdft/wdft_adaptors.h wdft/wdft_one_ports.h wdft/wdft_sources.h rtype/rtype_adaptor.h rtype/root_rtype_adaptor.h)
+patched(${WDF} wdft/wdft_one_ports.h
+    "            z = (T) 0.0;\n        }" "            z = (T) 0.0;\n            wdf.a = (T) 0;\n            wdf.b = (T) 0;\n        }")
+patched(${WDF} wdft/wdft_sources.h "            v_1 = (T) 0;" "            v_0 = (T) 0;\n            v_1 = (T) 0;")
+patched(${WDF} wdft/wdft_base.h "    /** Helper struct for common" "    /** Clears the waves of a port and of all that is connected to it */
+    template <typename Port>
+    void clearWaves (Port& port)
+    {
+        port.wdf.a = {}, port.wdf.b = {};
+        if constexpr (requires { port.bDiff = {}; })
+            port.bDiff = {};
+        if constexpr (requires { port.port1.wdf, port.port2.wdf; })
+            clearWaves (port.port1), clearWaves (port.port2);
+    }
+
+    /** Helper struct for common")
+patched(${WDF} wdft/wdft_adaptors.h "private:\n        T port1Reflect = (T) 1.0;\n        T bDiff" "T port1Reflect = (T) 1.0;\n        T bDiff")
+foreach(file rtype/rtype_adaptor.h rtype/root_rtype_adaptor.h)
+    patched(${WDF} ${file} "        /** Use this function to set the scattering" "        /** Clears all waves */
+        void reset()
+        {
+            b_vec.clear();
+            a_vec.clear();
+            rtype_detail::forEachInTuple ([] (auto& port, size_t) { clearWaves (port); }, downPorts);
+        }
+
+        /** Use this function to set the scattering")
+endforeach()
 copied(gui/chowdsp_gui InfoUtils/chowdsp_SystemInfo.h PluginComponents/chowdsp_InfoComp.cpp PluginComponents/chowdsp_TitleComp.cpp
     PluginComponents/chowdsp_TooltipComp.cpp Presets/chowdsp_PresetsComp.cpp)
 patched(common/chowdsp_core DataStructures/chowdsp_GraphicsHelpers.h "+= r.h;" "+= r.height;" "-= r.h;" "-= r.height;" "+= r.w;" "+= r.width;"
@@ -96,7 +128,7 @@ circuit_forge_binary_data(BINARY_DATA BinaryData ${RESOURCES} ${MORE})
 set(MODULES common/chowdsp_core dsp/chowdsp_buffers dsp/chowdsp_dsp_data_structures dsp/chowdsp_dsp_utils dsp/chowdsp_filters dsp/chowdsp_math
     gui/chowdsp_gui gui/chowdsp_visualizers plugin/chowdsp_parameters plugin/chowdsp_plugin_utils plugin/chowdsp_presets plugin/chowdsp_version)
 list(TRANSFORM MODULES REPLACE "(.+)/(.+)" "${CHOWDSP}/\\1/\\2/\\2.cpp")
-list(TRANSFORM MODULES REPLACE ".+/(chowdsp_core|chowdsp_gui|chowdsp_plugin_utils)/" "${PATCHED}/\\1/")
+list(TRANSFORM MODULES REPLACE ".+/(chowdsp_core|chowdsp_filters|chowdsp_gui|chowdsp_plugin_utils)/" "${PATCHED}/\\1/")
 set(AVAILABLE core data_structures json listeners reflection serialization units buffers compressor dsp_data_structures dsp_utils eq filters math
     reverb simd sources gui visualizers rhythm fuzzy_search parameters plugin_base plugin_utils presets version)
 list(TRANSFORM AVAILABLE REPLACE "(.+)" "JUCE_MODULE_AVAILABLE_chowdsp_\\1=1")

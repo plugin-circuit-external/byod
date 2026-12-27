@@ -16,6 +16,7 @@ public:
         R4.setVoltage (4.5f);
         R5_R6_C5.setVoltage (4.5f);
 
+        R.reset();
         Vin_C3.prepare ((float) sampleRate);
         Rv9_C4.prepare ((float) sampleRate);
         R5_R6_C5.prepare ((float) sampleRate);

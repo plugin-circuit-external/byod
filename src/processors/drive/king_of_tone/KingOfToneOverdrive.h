@@ -9,6 +9,7 @@ public:
 
     void prepare (float sampleRate)
     {
+        R.reset();
         R9_C7_Vin.prepare (sampleRate);
         Vbias.setVoltage (4.5f);
     }

@@ -77,6 +77,7 @@ ParamLayout CryBaby::createParameterLayout()
 void CryBaby::prepare (double sampleRate, int samplesPerBlock)
 {
     alphaSmooth.prepare (sampleRate, samplesPerBlock);
+    alphaSmooth.reset (0.0f); // as in a new instance, not where the last sound left it
     depthSmooth.prepare (sampleRate, samplesPerBlock);
 
     dcBlocker.prepare (2);
@@ -86,6 +87,7 @@ void CryBaby::prepare (double sampleRate, int samplesPerBlock)
 
     audioOutBuffer.setSize (2, samplesPerBlock);
     levelOutBuffer.setSize (1, samplesPerBlock);
+    levelOutBuffer.clear(); // the pre-buffering reads it
 
     needsOversampling = sampleRate < 88'200.0f;
     if (needsOversampling)

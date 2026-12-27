@@ -12,6 +12,7 @@ struct PreAmpWDF
         C5.prepare (sample_rate);
         C3.prepare (sample_rate);
         C16.prepare (sample_rate);
+        clearWaves (S3); // process() reads the last ones
 
         Vbias.setVoltage (0.0f);
         Vbias2.setVoltage (0.0f);

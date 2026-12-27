@@ -2,6 +2,7 @@
 
 void BaxandallWDF::prepare (double fs)
 {
+    R.reset();
     Ca.prepare ((float) fs);
     Pb_plus_Cb.prepare ((float) fs);
     Pb_minus_Cc.prepare ((float) fs);

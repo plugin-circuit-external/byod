@@ -13,6 +13,7 @@ public:
 
     void prepare (double sampleRate)
     {
+        R.reset();
         C1.prepare ((float) sampleRate);
         R1_C2.prepare ((float) sampleRate);
         ResDist_R3_C3.prepare ((float) sampleRate);

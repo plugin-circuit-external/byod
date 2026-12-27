@@ -110,6 +110,7 @@ void FrequencyShifter::processAudio (AudioBuffer<float>& buffer)
             modulator.reset();
         for (auto& filter : hilbertFilter)
             filter.reset();
+        dcBlocker.reset();
     }
 
     const auto numInChannels = buffer.getNumChannels();
@@ -159,6 +160,7 @@ void FrequencyShifter::processAudioBypassed (AudioBuffer<float>& buffer)
             modulator.reset();
         for (auto& filter : hilbertFilter)
             filter.reset();
+        dcBlocker.reset();
     }
 
     const auto numInChannels = buffer.getNumChannels();
@@ -192,13 +194,21 @@ static auto processFreqShifterModulator (chowdsp::SineWave<float>& modulator,
     return std::make_pair (lfoSinData, lfoCosData);
 }
 
+/** With much feedback and a slow shift the loop gains more than it loses. Up to +12 dBFS nothing changes, above that it stays below +18. */
+static float limitFeedback (float z) noexcept
+{
+    static constexpr auto knee = 4.0f;
+    const auto over = std::abs (z) - knee;
+    return over <= 0.0f ? z : std::copysign (knee + knee * std::tanh (over / knee), z);
+}
+
 static auto processFreqShifterSample (float x,
                                       float& z,
                                       float fbMult,
                                       chowdsp::HilbertFilter<float>& hilbert,
                                       std::pair<float, float> lfoData) noexcept
 {
-    x = x + z * fbMult;
+    x = x + limitFeedback (z) * fbMult;
     const auto [x_re, x_im] = hilbert.process (x);
 
     z = x_re * lfoData.first + x_im * lfoData.second;

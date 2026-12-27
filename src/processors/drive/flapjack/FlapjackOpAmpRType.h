@@ -50,6 +50,15 @@ public:
                 S_matrix[j][i] = mat[i][j];
     }
 
+    void reset()
+    {
+        b_vec.clear();
+        a_vec.clear();
+        wdft::rtype_detail::forEachInTuple ([] (auto& port, size_t)
+                                            { wdft::clearWaves (port); },
+                                            downPorts);
+    }
+
     /** Computes both the incident and reflected waves at this root node. */
     template <FlapjackClipMode clipMode>
     inline void compute() noexcept

@@ -80,7 +80,7 @@ void Rotary::prepare (double sampleRate, int samplesPerBlock)
 
     const auto numSpectralFilters = size_t (std::ceil (4.0 * std::sqrt (sampleRate / 48000.0)));
     for (auto& state : spectralFilterState)
-        state.resize (numSpectralFilters, 0.0f);
+        state.assign (numSpectralFilters, 0.0f);
 
     for (auto& mixer : chorusMixer)
     {

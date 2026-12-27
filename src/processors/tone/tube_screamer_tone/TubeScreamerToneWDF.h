@@ -12,6 +12,7 @@ public:
         C5.prepare ((float) fs);
         R8_C6.prepare ((float) fs);
         R12_C7.prepare ((float) fs);
+        R.reset();
 
         Vplus_R9.setVoltage (VplusVal);
     }

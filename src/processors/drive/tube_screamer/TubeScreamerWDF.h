@@ -10,6 +10,7 @@ public:
 
     void prepare (double sampleRate)
     {
+        R.reset();
         Vin_C2.prepare ((float) sampleRate);
         R4_ser_C3.prepare ((float) sampleRate);
         R6_P1_par_C4.prepare ((float) sampleRate);

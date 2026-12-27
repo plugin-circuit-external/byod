@@ -10,6 +10,8 @@ public:
 
     void prepare (double sampleRate)
     {
+        R.reset();
+        wdft::clearWaves (diodes); // process() reads the last ones
         Vin_C1.prepare ((float) sampleRate);
         C2.prepare ((float) sampleRate);
         Rd_C4.prepare ((float) sampleRate);
