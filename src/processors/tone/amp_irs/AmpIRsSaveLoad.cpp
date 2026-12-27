@@ -6,7 +6,10 @@ void AmpIRs::loadIRFromStream (std::unique_ptr<InputStream>&& stream, const Stri
     auto failToLoad = [this, associatedComp] (const String& message)
     {
         ErrorMessageView::showErrorMessage ("Unable to load IR!", message, "OK", associatedComp);
-        vts.getParameter (irTag)->setValueNotifyingHost (0.0f);
+        if (associatedComp != nullptr) // the user chose a file: the last IR plays on
+            irChangedBroadcaster();
+        else
+            vts.getParameter (irTag)->setValueNotifyingHost (0.0f);
     };
 
     if (stream == nullptr)
@@ -27,9 +30,10 @@ void AmpIRs::loadIRFromStream (std::unique_ptr<InputStream>&& stream, const Stri
         return;
     }
 
-    if (formatReader->lengthInSamples <= 0 || formatReader->lengthInSamples > (1 << 22) || ! (formatReader->sampleRate > 0.0))
+    if (formatReader->lengthInSamples <= 0 || formatReader->lengthInSamples > (1 << 22)
+        || ! (formatReader->sampleRate >= 4000.0 && formatReader->sampleRate <= 768000.0))
     {
-        failToLoad ("The following IR file was not valid: " + file.getFullPathName() + " (invalid length)");
+        failToLoad ("The following IR file was not valid: " + file.getFullPathName() + " (invalid length or sample rate)");
         return;
     }
 
@@ -42,6 +46,13 @@ void AmpIRs::loadIRFromStream (std::unique_ptr<InputStream>&& stream, const Stri
                               resultBuffer.getNumSamples()))
     {
         failToLoad ("Unable to read data from IR file: " + file.getFullPathName());
+        return;
+    }
+
+    const auto rms = resultBuffer.getRMSLevel (0, 0, resultBuffer.getNumSamples());
+    if (! std::isfinite (rms) || rms == 0.0f || ! std::isfinite (resultBuffer.getRMSLevel (resultBuffer.getNumChannels() - 1, 0, resultBuffer.getNumSamples())))
+    {
+        failToLoad ("The following IR file was not valid: " + file.getFullPathName() + " (no samples to play)");
         return;
     }
 

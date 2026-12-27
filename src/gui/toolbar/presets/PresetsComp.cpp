@@ -196,16 +196,25 @@ int PresetsComp::addBasicPresetOptions (PopupMenu* menu, int optionID)
                                       });
     }
 
-    if (presetManager.getCurrentPreset()->getPresetFile() != File())
+    // a preset from a state doesn't always know its file
+    const auto findPresetFile = [this] (const chowdsp::Preset& preset)
+    {
+        auto presetFile = preset.getPresetFile();
+        if (presetFile == File() && preset.getVendor() == presetManager.getUserPresetName())
+            presetFile = presetManager.getPresetFile (preset);
+        return presetFile;
+    };
+
+    if (findPresetFile (*presetManager.getCurrentPreset()).existsAsFile())
     {
         optionID = addPresetMenuItem (menu,
                                       optionID,
                                       "Delete Preset",
-                                      [&, safeParent = SafePointer { getParentComponent() }]
+                                      [&, findPresetFile, safeParent = SafePointer { getParentComponent() }]
                                       {
                                           if (auto* currentPreset = manager.getCurrentPreset())
                                           {
-                                              auto presetFile = currentPreset->getPresetFile();
+                                              auto presetFile = findPresetFile (*currentPreset);
                                               if (! (presetFile.existsAsFile() && presetFile.hasFileExtension (PresetConstants::presetExt)))
                                               {
                                                   ErrorMessageView::showErrorMessage ("Preset Deletion Error!", "Unable to find preset file!", "OK", safeParent.getComponent());

@@ -16,6 +16,7 @@ public:
     void prepare (double sampleRate, int samplesPerBlock) override;
     void resetLevels();
     void processAudio (AudioBuffer<float>& buffer) override;
+    void processAudioBypassed (AudioBuffer<float>& buffer) override { processAudio (buffer); } // only a damaged session switches it off
 
     bool getCustomComponents (OwnedArray<Component>& customComps, chowdsp::HostContextProvider&) override;
 
