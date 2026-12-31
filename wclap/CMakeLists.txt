@@ -61,7 +61,7 @@ function(patched module file)
     endif()
 endfunction()
 
-copied(common/chowdsp_core DataStructures/chowdsp_GraphicsHelpers.h)
+copied(common/chowdsp_core DataStructures/chowdsp_GraphicsHelpers.h DataStructures/chowdsp_AtomicHelpers.h)
 copied(dsp/chowdsp_filters LowerOrderFilters/chowdsp_IIRFilter.h)
 patched(dsp/chowdsp_filters LowerOrderFilters/chowdsp_IIRFilter.h # a restart must not leave the old sound, or a NaN, in the filters
     "z.resize (numChannels);" "z.resize (numChannels);\n        reset();")
@@ -98,6 +98,18 @@ copied(gui/chowdsp_gui InfoUtils/chowdsp_SystemInfo.h PluginComponents/chowdsp_I
     PluginComponents/chowdsp_TooltipComp.cpp Presets/chowdsp_PresetsComp.cpp)
 patched(common/chowdsp_core DataStructures/chowdsp_GraphicsHelpers.h "+= r.h;" "+= r.height;" "-= r.h;" "-= r.height;" "+= r.w;" "+= r.width;"
     "-= r.w;" "-= r.width;")
+# Reading the numbers of a version is from an answer on Stack Overflow in the original: shim/version_number.h does it here
+copied(plugin/chowdsp_version chowdsp_version.h Version/chowdsp_Version.h Version/chowdsp_VersionDetail.h)
+patched(plugin/chowdsp_version chowdsp_version.h "Version/chowdsp_VersionDetail.h" "version_number.h")
+patched(plugin/chowdsp_version Version/chowdsp_Version.h "version_detail::stoi" "version_detail::firstNumberIn")
+# So are two functions for atomic booleans. Nothing uses them: they aren't in the copy
+set(ATOMICS DataStructures/chowdsp_AtomicHelpers.h)
+file(READ "${CHOWDSP}/common/chowdsp_core/${ATOMICS}" text)
+string(FIND "${text}" "\n    /**\n     * Implementation of std::fetch_or" begin)
+string(FIND "${text}" "} // namespace AtomicHelpers" end)
+math(EXPR length "${end} - ${begin}")
+string(SUBSTRING "${text}" ${begin} ${length} booleans)
+patched(common/chowdsp_core ${ATOMICS} "${booleans}" "")
 set(WIDTH "juce::GlyphArrangement::getStringWidthInt")
 patched(gui/chowdsp_gui InfoUtils/chowdsp_SystemInfo.h "#if JUCE_WINDOWS" "#if JUCE_WASM\n        return \"Web\";\n#elif JUCE_WINDOWS" "N/A" "WASM")
 patched(gui/chowdsp_gui PluginComponents/chowdsp_InfoComp.cpp
@@ -128,7 +140,7 @@ circuit_forge_binary_data(BINARY_DATA BinaryData ${RESOURCES} ${MORE})
 set(MODULES common/chowdsp_core dsp/chowdsp_buffers dsp/chowdsp_dsp_data_structures dsp/chowdsp_dsp_utils dsp/chowdsp_filters dsp/chowdsp_math
     gui/chowdsp_gui gui/chowdsp_visualizers plugin/chowdsp_parameters plugin/chowdsp_plugin_utils plugin/chowdsp_presets plugin/chowdsp_version)
 list(TRANSFORM MODULES REPLACE "(.+)/(.+)" "${CHOWDSP}/\\1/\\2/\\2.cpp")
-list(TRANSFORM MODULES REPLACE ".+/(chowdsp_core|chowdsp_filters|chowdsp_gui|chowdsp_plugin_utils)/" "${PATCHED}/\\1/")
+list(TRANSFORM MODULES REPLACE ".+/(chowdsp_core|chowdsp_filters|chowdsp_gui|chowdsp_plugin_utils|chowdsp_version)/" "${PATCHED}/\\1/")
 set(AVAILABLE core data_structures json listeners reflection serialization units buffers compressor dsp_data_structures dsp_utils eq filters math
     reverb simd sources gui visualizers rhythm fuzzy_search parameters plugin_base plugin_utils presets version)
 list(TRANSFORM AVAILABLE REPLACE "(.+)" "JUCE_MODULE_AVAILABLE_chowdsp_\\1=1")

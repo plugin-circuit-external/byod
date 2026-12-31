@@ -86,3 +86,5 @@ Not tested: the page in a native host, long sessions. Nobody has listened to it.
 - BYOD is under GPL-3.0, JUCE under AGPL-3.0, so the bundle as a whole is under AGPL-3.0. chowdsp_utils has a licence for each module.
 - `CubicBezier.h` said it was borrowed from a plugin under "GPLv2". The new one doesn't use that code.
 - The two magnifying glasses were from Font Awesome Pro. They are drawn anew. The other icons are in Font Awesome Free.
+- chowdsp_utils reads the numbers of a version, and changes atomic booleans, with functions from answers on Stack Overflow. They aren't in the bundle: `shim/version_number.h`
+  is written anew from a specification, nothing uses the others, and `CMakeLists.txt` leaves all of them out of its copies.
