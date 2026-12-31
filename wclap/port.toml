@@ -240,3 +240,11 @@ copyright = ["CHOW (Jatin Chowdhury)", "x31eq (Graham Breed)"]
 note = "part of the plugin"
 paths = ["res/presets"]
 notice = ["wclap/licenses/GPL-3.0.txt"]
+
+[[component]]
+name = "enumerate() by Nathan Reed"
+license = "CC-BY-4.0"
+url = "https://www.reedbeta.com/blog/python-like-enumerate-in-cpp17/"
+copyright = ["© Nathan Reed"]
+note = "in sst-cpputils and chowdsp_utils, with small changes"
+notice = ["wclap/licenses/enumerate.txt"]
